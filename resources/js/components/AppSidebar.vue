@@ -150,7 +150,11 @@ const footerNavItems: NavItem[] = [
 </script>
 
 <template>
-    <Sidebar collapsible="icon" variant="inset">
+    <Sidebar
+        collapsible="icon"
+        variant="inset"
+        class="bg-sidebar/85 shadow-soft backdrop-blur-xl backdrop-saturate-150"
+    >
         <SidebarHeader>
             <SidebarMenu>
                 <SidebarMenuItem>

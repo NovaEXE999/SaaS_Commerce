@@ -87,7 +87,7 @@ const chartOptions = computed(() => ({
         fontFamily: 'inherit',
         background: 'transparent',
     },
-    colors: ['#3b82f6'],
+    colors: ['#0a84ff'],
     fill: {
         type: 'gradient',
         gradient: {
@@ -105,7 +105,7 @@ const chartOptions = computed(() => ({
         enabled: false,
     },
     grid: {
-        borderColor: '#e2e8f0',
+        borderColor: '#94a3b833',
         strokeDashArray: 4,
         padding: {
             left: 10,
@@ -174,14 +174,14 @@ defineOptions({
                 <Link 
                     v-if="!isBarber" 
                     href="/sales/create" 
-                    class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+                    class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-soft hover:bg-primary/90 hover:shadow-lift active:scale-[0.98] transition-all duration-200 ease-out"
                 >
                     Nueva Venta (POS)
                 </Link>
                 <Link 
                     v-else 
                     href="/appointments" 
-                    class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+                    class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-soft hover:bg-primary/90 hover:shadow-lift active:scale-[0.98] transition-all duration-200 ease-out"
                 >
                     Agendar Cita
                 </Link>
@@ -192,7 +192,7 @@ defineOptions({
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-min">
             
             <!-- Tarjeta 1: Gráfico Financiero de Ingresos (ApexCharts) -->
-            <Card class="lg:col-span-2 lg:row-span-2 flex flex-col justify-between overflow-hidden shadow-sm hover:shadow-md transition-all">
+            <Card class="lg:col-span-2 lg:row-span-2 flex flex-col justify-between overflow-hidden hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out">
                 <CardHeader class="pb-2">
                     <CardTitle class="text-lg font-medium flex items-center justify-between">
                         Rendimiento de Ventas (Últimos 7 Días)
@@ -213,13 +213,13 @@ defineOptions({
             </Card>
 
             <!-- Tarjeta 2: Ventas de Hoy -->
-            <Card class="flex flex-col justify-between shadow-sm hover:shadow-md transition-all">
+            <Card class="flex flex-col justify-between hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out">
                 <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle class="text-sm font-medium">Ventas Hoy</CardTitle>
                     <DollarSign class="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div class="text-2xl font-bold text-primary">{{ formatCurrency(props.metrics.todaySales) }}</div>
+                    <div class="text-2xl font-bold text-primary tabular-nums tracking-tight">{{ formatCurrency(props.metrics.todaySales) }}</div>
                     <p class="text-xs mt-1 flex items-center" :class="props.metrics.salesChange >= 0 ? 'text-green-600' : 'text-red-500'">
                         <component :is="props.metrics.salesChange >= 0 ? ArrowUpRight : ArrowDownRight" class="mr-1 h-3.5 w-3.5" />
                         {{ props.metrics.salesChange >= 0 ? '+' : '' }}{{ props.metrics.salesChange }}% respecto a ayer
@@ -228,13 +228,13 @@ defineOptions({
             </Card>
 
             <!-- Tarjeta 3: Fidelización y Clientes -->
-            <Card class="flex flex-col justify-between shadow-sm hover:shadow-md transition-all">
+            <Card class="flex flex-col justify-between hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out">
                 <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle class="text-sm font-medium">Fidelización de Clientes</CardTitle>
                     <Users class="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div class="text-2xl font-bold">{{ props.metrics.newCustomersCount }} clientes</div>
+                    <div class="text-2xl font-bold tabular-nums tracking-tight">{{ props.metrics.newCustomersCount }} clientes</div>
                     <p class="text-xs text-muted-foreground mt-1">
                         Puntos activos acumulados: <span class="font-semibold text-primary">{{ props.metrics.totalPoints }} pts</span>
                     </p>
@@ -242,7 +242,7 @@ defineOptions({
             </Card>
 
             <!-- Tarjeta 4: Próximas Citas (Barbería) O Inventario Crítico (Tienda/Papelería) -->
-            <Card v-if="isBarber" class="lg:col-span-2 shadow-sm hover:shadow-md transition-all">
+            <Card v-if="isBarber" class="lg:col-span-2 hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out">
                 <CardHeader class="pb-2 flex flex-row items-center justify-between">
                     <div>
                         <CardTitle class="text-sm font-medium flex items-center gap-2">
@@ -251,7 +251,7 @@ defineOptions({
                         </CardTitle>
                         <CardDescription>Citas agendadas para las próximas horas.</CardDescription>
                     </div>
-                    <Link href="/turnero" class="text-xs text-blue-600 hover:underline font-medium">Ver Pantalla TV</Link>
+                    <Link href="/turnero" class="text-xs text-primary hover:underline font-medium">Ver Pantalla TV</Link>
                 </CardHeader>
                 <CardContent>
                     <div v-if="props.upcomingAppointments.length === 0" class="py-6 text-center text-sm text-muted-foreground">
@@ -279,7 +279,7 @@ defineOptions({
             </Card>
 
             <!-- Si es Tienda / Papelería: Productos con Bajo Stock -->
-            <Card v-else class="lg:col-span-2 shadow-sm hover:shadow-md transition-all">
+            <Card v-else class="lg:col-span-2 hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out">
                 <CardHeader class="pb-2 flex flex-row items-center justify-between">
                     <div>
                         <CardTitle class="text-sm font-medium flex items-center gap-2">
@@ -312,10 +312,10 @@ defineOptions({
             <!-- Tarjeta 5: Alerta de Auditoría Global (Solo Visible para Administrador) -->
             <Card 
                 v-if="isAdmin" 
-                class="lg:col-span-4 flex flex-col md:flex-row md:items-center justify-between shadow-sm hover:shadow-md transition-all border-l-4 border-l-blue-600 bg-muted/10 p-4"
+                class="lg:col-span-4 flex flex-col md:flex-row md:items-center justify-between hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out border-l-4 border-l-primary/60 bg-primary/5 p-4"
             >
                 <div class="flex items-center gap-4">
-                    <div class="bg-blue-100 p-3 rounded-full text-blue-700 dark:bg-blue-900/40 dark:text-blue-400">
+                    <div class="bg-primary/10 p-3 rounded-full text-primary dark:bg-primary/20 dark:text-primary">
                         <ShieldAlert class="h-6 w-6" />
                     </div>
                     <div>
@@ -328,7 +328,7 @@ defineOptions({
                 <div class="mt-3 md:mt-0">
                     <Link 
                         href="/audit" 
-                        class="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-700 hover:underline"
+                        class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary/80 hover:underline"
                     >
                         Abrir Bandeja de Auditoría
                         <ArrowUpRight class="h-4 w-4" />
