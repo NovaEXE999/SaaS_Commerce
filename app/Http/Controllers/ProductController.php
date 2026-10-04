@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Support\AuditLogger;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -17,11 +18,20 @@ class ProductController extends Controller
         $businessId = $request->user()->business_id;
 
         $products = Product::where('business_id', $businessId)
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->string('search')->trim();
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            })
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         return Inertia::render('Products/Index', [
             'products' => $products,
+            'filters' => $request->only('search'),
         ]);
     }
 
@@ -78,6 +88,16 @@ class ProductController extends Controller
         }
 
         $product->delete(); // This triggers a Soft Delete because of the trait in the Model
+
+        AuditLogger::record(
+            $request->user()->business_id,
+            $request->user()->id,
+            'product.disabled',
+            $product,
+            ['name' => $product->name, 'stock' => $product->stock],
+            null,
+            $request->ip(),
+        );
 
         return redirect()->back()->with('success', 'Producto inhabilitado exitosamente.');
     }

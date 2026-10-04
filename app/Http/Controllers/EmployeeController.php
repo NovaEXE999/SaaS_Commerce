@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -34,7 +35,9 @@ class EmployeeController extends Controller
                         ->orWhere('email', 'like', "%{$search}%");
                 });
             })
+            ->select('id', 'name', 'email', 'role', 'created_at', 'deleted_at')
             ->orderBy('created_at', 'desc')
+            ->limit(200)
             ->get()
             ->map(function ($employee) {
                 return [
@@ -95,6 +98,16 @@ class EmployeeController extends Controller
 
         $employee->delete();
 
+        AuditLogger::record(
+            $request->user()->business_id,
+            $request->user()->id,
+            'employee.disabled',
+            $employee,
+            ['name' => $employee->name, 'email' => $employee->email],
+            null,
+            $request->ip(),
+        );
+
         return redirect()->back()->with('success', 'Cuenta de empleado inhabilitada.');
     }
 
@@ -112,6 +125,16 @@ class EmployeeController extends Controller
             ->findOrFail($id);
 
         $employee->restore();
+
+        AuditLogger::record(
+            $request->user()->business_id,
+            $request->user()->id,
+            'employee.restored',
+            $employee,
+            null,
+            ['name' => $employee->name, 'email' => $employee->email],
+            $request->ip(),
+        );
 
         return redirect()->back()->with('success', 'Cuenta de empleado reactivada exitosamente.');
     }

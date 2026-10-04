@@ -6,7 +6,9 @@ use App\Models\Customer;
 use App\Models\PointRedemption;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Support\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -22,10 +24,11 @@ class SaleController extends Controller
     {
         $businessId = $request->user()->business_id;
 
-        $sales = Sale::with(['user', 'items.product'])
+        $sales = Sale::with(['user:id,name', 'customer:id,name', 'items.product:id,name'])
             ->where('business_id', $businessId)
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         return Inertia::render('Sales/Index', [
             'sales' => $sales,
@@ -39,17 +42,32 @@ class SaleController extends Controller
     {
         $businessId = $request->user()->business_id;
 
-        // Solo cargar productos con stock disponible
+        // Catálogo acotado: solo columnas que usa la caja, con búsqueda opcional.
         $products = Product::where('business_id', $businessId)
             ->where('stock', '>', 0)
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->string('search')->trim();
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            })
+            ->select('id', 'name', 'price', 'stock')
+            ->orderBy('name')
+            ->limit(200)
             ->get();
 
-        // Cargar clientes para asignarles puntos
-        $customers = Customer::where('business_id', $businessId)->get();
+        // Clientes para asignarles puntos (solo columnas del POS, acotado).
+        $customers = Customer::where('business_id', $businessId)
+            ->select('id', 'name', 'points', 'identification')
+            ->orderBy('name')
+            ->limit(200)
+            ->get();
 
         return Inertia::render('Sales/Create', [
             'products' => $products,
             'customers' => $customers,
+            'filters' => $request->only('search'),
         ]);
     }
 
@@ -80,7 +98,7 @@ class SaleController extends Controller
         }
 
         $validated = $request->validate([
-            'customer_id' => 'nullable|exists:customers,id',
+            'customer_id' => ['nullable', Rule::exists('customers', 'id')->where('business_id', $businessId)],
             'payment_method' => 'required|in:efectivo,transferencia,tarjeta',
             'payment_proof' => 'required_if:payment_method,transferencia|image|max:5120', // max 5MB
             'products' => 'required|array|min:1',
@@ -95,12 +113,22 @@ class SaleController extends Controller
         DB::beginTransaction();
 
         try {
-            // 1. Verificar stock y calcular el total
-            foreach ($validated['products'] as $item) {
-                $product = Product::where('business_id', $businessId)
-                    ->where('id', $item['id'])
-                    ->lockForUpdate() // Evita inconsistencias de stock si hay compras simultáneas
-                    ->firstOrFail();
+            // 1. Verificar stock y calcular el total (una sola query con lock).
+            $requestedItems = collect($validated['products']);
+            $productIds = $requestedItems->pluck('id')->unique()->values();
+
+            $lockedProducts = Product::where('business_id', $businessId)
+                ->whereIn('id', $productIds)
+                ->lockForUpdate() // Evita inconsistencias de stock si hay compras simultáneas
+                ->get()
+                ->keyBy('id');
+
+            foreach ($requestedItems as $item) {
+                $product = $lockedProducts->get($item['id']);
+
+                if (! $product) {
+                    throw new \Exception('Producto no encontrado en tu negocio.');
+                }
 
                 if ($product->stock < $item['quantity']) {
                     throw new \Exception("Stock insuficiente para el producto: {$product->name}");
@@ -160,6 +188,7 @@ class SaleController extends Controller
             $sale = Sale::create([
                 'business_id' => $businessId,
                 'user_id' => $request->user()->id,
+                'customer_id' => $customer?->id,
                 'total_amount' => $totalAmount,
                 'payment_method' => $validated['payment_method'],
                 'payment_proof_path' => $proofPath,
@@ -191,6 +220,24 @@ class SaleController extends Controller
             }
 
             DB::commit();
+
+            AuditLogger::record(
+                $businessId,
+                $request->user()->id,
+                'sale.created',
+                $sale,
+                null,
+                [
+                    'total_amount' => $totalAmount,
+                    'payment_method' => $validated['payment_method'],
+                    'customer_id' => $customer?->id,
+                    'items' => count($itemsData),
+                ],
+                $request->ip(),
+            );
+
+            // El dashboard está cacheado 60s: invalidar para que la venta se refleje de inmediato.
+            Cache::forget("dashboard:{$businessId}");
 
             // Retornamos con mensaje de éxito (podemos redirigir al dashboard o limpiar la caja)
             return redirect()->route('dashboard')->with('success', 'Venta registrada exitosamente.');

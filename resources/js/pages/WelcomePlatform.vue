@@ -11,7 +11,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
-    Layers,
     Store,
     NotebookPen,
     Scissors,
@@ -109,12 +108,10 @@ const businessTypes = [
     <div class="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground">
 
         <!-- Navbar Superior -->
-        <header class="glass border-b sticky top-0 z-50">
+        <header class="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
             <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                    <div class="h-9 w-9 rounded-lg bg-linear-to-br from-primary to-primary/85 flex items-center justify-center text-primary-foreground font-bold shadow-soft">
-                        <Layers class="h-5 w-5" />
-                    </div>
+                    <img src="/images/nova-logo.png" alt="NovaSaaS" class="h-9 w-auto drop-shadow-sm" />
                     <span class="font-bold text-lg tracking-tight">
                         NovaSaaS
                     </span>
@@ -160,6 +157,10 @@ const businessTypes = [
                     <h1 class="text-4xl md:text-5xl lg:text-[56px] font-bold tracking-[-0.02em] leading-[1.1]">
                         Bienvenido a NovaSaaS.
                     </h1>
+
+                    <p class="text-lg font-semibold text-primary tracking-tight">
+                        Control total con crecimiento exponencial.
+                    </p>
 
                     <p class="text-lg md:text-xl text-muted-foreground leading-relaxed max-w-xl">
                         La plataforma que le da trazabilidad total a tu negocio: cada venta, cada producto
@@ -207,8 +208,9 @@ const businessTypes = [
                 </div>
 
                 <!-- Tarjeta de propuesta de valor -->
-                <div class="lg:col-span-5">
-                    <Card class="shadow-float border-primary/20 bg-white/70 dark:bg-white/[0.06] backdrop-blur-xl backdrop-saturate-150">
+                <div class="lg:col-span-5 space-y-4">
+                    <img src="/images/nova-logo.png" alt="NovaSaaS - Control total con crecimiento exponencial" class="h-auto w-full drop-shadow-xl" />
+                    <Card class="border-border bg-card shadow-lift">
                         <CardHeader>
                             <CardTitle class="text-xl flex items-center gap-2">
                                 <TrendingUp class="h-5 w-5 text-primary" />
@@ -249,7 +251,7 @@ const businessTypes = [
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card v-for="(type, idx) in businessTypes" :key="idx" class="bg-white/60 dark:bg-white/[0.05] backdrop-blur-xl backdrop-saturate-150 border-white/40 dark:border-white/10 hover:-translate-y-1 hover:shadow-lift transition-all duration-300 ease-out">
+                <Card v-for="(type, idx) in businessTypes" :key="idx" class="border-border bg-card hover:-translate-y-1 hover:shadow-lift transition-all duration-300 ease-out">
                     <CardHeader>
                         <div class="h-11 w-11 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-2">
                             <component :is="type.icon" class="h-6 w-6" />
@@ -277,7 +279,7 @@ const businessTypes = [
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <Card v-for="(feature, idx) in features" :key="idx" class="bg-white/60 dark:bg-white/[0.05] backdrop-blur-xl backdrop-saturate-150 border-white/40 dark:border-white/10 hover:-translate-y-1 hover:shadow-lift transition-all duration-300 ease-out">
+                    <Card v-for="(feature, idx) in features" :key="idx" class="border-border bg-card hover:-translate-y-1 hover:shadow-lift transition-all duration-300 ease-out">
                         <CardHeader>
                             <div class="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-2">
                                 <component :is="feature.icon" class="h-5 w-5" />
@@ -296,7 +298,7 @@ const businessTypes = [
 
         <!-- CTA final -->
         <section class="py-16 max-w-6xl mx-auto px-4 w-full">
-            <Card class="border-primary/25 bg-linear-to-b from-primary/15 to-transparent text-center py-14 px-6 shadow-float">
+            <Card class="border-border bg-card bg-linear-to-b from-primary/5 to-transparent text-center py-14 px-6 shadow-soft">
                 <h2 class="text-3xl font-bold tracking-tight">Registra tu negocio en minutos</h2>
                 <p class="text-muted-foreground mt-2 max-w-xl mx-auto">
                     Crea tu cuenta como administrador, configura tu inventario o tus servicios,
@@ -327,8 +329,8 @@ const businessTypes = [
         <footer class="border-t py-8 mt-auto bg-muted/20">
             <div class="max-w-6xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
                 <div class="flex items-center gap-2">
-                    <Layers class="h-4 w-4 text-primary" />
-                    <span>NovaSaaS - Trazabilidad de ventas e inventarios para negocios locales</span>
+                    <img src="/images/nova-logo.png" alt="NovaSaaS" class="h-6 w-auto" />
+                    <span>NovaSaaS · Control total con crecimiento exponencial</span>
                 </div>
                 <div>
                     <span>© {{ new Date().getFullYear() }} NovaSaaS. Todos los derechos reservados.</span>

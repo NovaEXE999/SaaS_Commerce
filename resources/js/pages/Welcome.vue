@@ -30,8 +30,7 @@ import {
     Tv,
     Sparkles,
     Shield,
-    Star,
-    Layers
+    Star
 } from '@lucide/vue';
 
 const props = defineProps<{
@@ -123,7 +122,7 @@ const services = computed(() => {
     <div class="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground">
         
         <!-- Navbar Superior -->
-        <header class="glass border-b sticky top-0 z-50">
+        <header class="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
             <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
                     <div class="h-9 w-9 rounded-lg bg-linear-to-br from-primary to-primary/85 flex items-center justify-center text-primary-foreground font-bold shadow-soft">
@@ -340,7 +339,7 @@ const services = computed(() => {
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card v-for="(service, idx) in services" :key="idx" class="bg-white/60 dark:bg-white/[0.05] backdrop-blur-xl backdrop-saturate-150 border-white/40 dark:border-white/10 hover:-translate-y-1 hover:shadow-lift transition-all duration-300 ease-out">
+                <Card v-for="(service, idx) in services" :key="idx" class="border-border bg-card hover:-translate-y-1 hover:shadow-lift transition-all duration-300 ease-out">
                     <CardHeader>
                         <div class="flex items-center justify-between">
                             <CardTitle class="text-lg font-bold">{{ service.name }}</CardTitle>
@@ -364,11 +363,11 @@ const services = computed(() => {
         <footer class="border-t py-8 mt-auto bg-muted/20">
             <div class="max-w-6xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
                 <div class="flex items-center gap-2">
-                    <Layers class="h-4 w-4 text-primary" />
-                    <span>SAS Commerce - Sistema Multi-tenant para Negocios Locales</span>
+                    <img src="/images/nova-logo.png" alt="NovaSaaS" class="h-6 w-auto" />
+                    <span>NovaSaaS · Control total con crecimiento exponencial</span>
                 </div>
                 <div>
-                    <span>© {{ new Date().getFullYear() }} SAS Commerce. Todos los derechos reservados.</span>
+                    <span>© {{ new Date().getFullYear() }} NovaSaaS. Todos los derechos reservados.</span>
                 </div>
             </div>
         </footer>

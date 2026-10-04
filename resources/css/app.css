@@ -17,8 +17,8 @@
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
-    --radius-xl: 1rem;
-    --radius-2xl: 1.25rem;
+    --radius-xl: 0.625rem;
+    --radius-2xl: 0.75rem;
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -65,16 +65,15 @@
 }
 
 /*
-  Sombras Apple HIG: difusas, de baja opacidad, sin bordes duros.
+  Sombras estilo Linear: cortas, nítidas, de baja opacidad.
   Generan las utilidades shadow-soft, shadow-lift y shadow-float.
 */
 @theme {
-    --shadow-soft:
-        0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px -4px rgb(0 0 0 / 0.08);
+    --shadow-soft: 0 1px 2px 0 rgb(0 0 0 / 0.04);
     --shadow-lift:
-        0 2px 4px -2px rgb(0 0 0 / 0.05), 0 16px 40px -8px rgb(0 0 0 / 0.14);
+        0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.12);
     --shadow-float:
-        0 8px 16px -6px rgb(0 0 0 / 0.08), 0 24px 64px -12px rgb(0 0 0 / 0.18);
+        0 8px 30px rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.06);
 }
 
 /*
@@ -107,81 +106,80 @@
 }
 
 /*
-  Paleta Apple HIG.
-  Luz: fondo #f5f5f7, texto #1d1d1f, azul de acción #0071e3.
-  Oscuro: fondo casi negro, tarjetas #1c1c1e, azul de acción #0a84ff.
+  Paleta profesional estilo Linear/Stripe.
+  Neutros zinc, acento índigo, superficies sólidas y hairline borders.
 */
 :root {
-    --background: hsl(240 4% 96%);
-    --foreground: hsl(240 4% 12%);
+    --background: hsl(0 0% 98%);
+    --foreground: hsl(240 6% 10%);
     --card: hsl(0 0% 100%);
-    --card-foreground: hsl(240 4% 12%);
+    --card-foreground: hsl(240 6% 10%);
     --popover: hsl(0 0% 100%);
-    --popover-foreground: hsl(240 4% 12%);
-    --primary: hsl(211 100% 45%);
+    --popover-foreground: hsl(240 6% 10%);
+    --primary: hsl(239 84% 60%);
     --primary-foreground: hsl(0 0% 100%);
-    --secondary: hsl(240 5% 91%);
-    --secondary-foreground: hsl(240 4% 12%);
-    --muted: hsl(240 5% 94%);
-    --muted-foreground: hsl(240 4% 42%);
-    --accent: hsl(240 5% 94%);
-    --accent-foreground: hsl(240 4% 12%);
+    --secondary: hsl(240 5% 96%);
+    --secondary-foreground: hsl(240 6% 10%);
+    --muted: hsl(240 5% 96%);
+    --muted-foreground: hsl(240 4% 46%);
+    --accent: hsl(240 5% 96%);
+    --accent-foreground: hsl(240 6% 10%);
     --destructive: hsl(0 72% 51%);
     --destructive-foreground: hsl(0 0% 100%);
-    --border: hsl(240 5% 88%);
-    --input: hsl(240 5% 86%);
-    --ring: hsl(211 100% 45%);
-    --chart-1: hsl(211 100% 45%);
-    --chart-2: hsl(160 60% 40%);
-    --chart-3: hsl(30 90% 50%);
-    --chart-4: hsl(280 65% 55%);
-    --chart-5: hsl(340 75% 55%);
-    --radius: 0.75rem;
-    --sidebar-background: hsl(240 4% 96%);
-    --sidebar-foreground: hsl(240 4% 24%);
-    --sidebar-primary: hsl(240 4% 12%);
+    --border: hsl(240 6% 90%);
+    --input: hsl(240 6% 90%);
+    --ring: hsl(239 84% 64%);
+    --chart-1: hsl(239 84% 60%);
+    --chart-2: hsl(262 83% 58%);
+    --chart-3: hsl(199 89% 48%);
+    --chart-4: hsl(160 84% 39%);
+    --chart-5: hsl(32 95% 44%);
+    --radius: 0.5rem;
+    --sidebar-background: hsl(0 0% 98%);
+    --sidebar-foreground: hsl(240 6% 24%);
+    --sidebar-primary: hsl(240 6% 10%);
     --sidebar-primary-foreground: hsl(0 0% 100%);
-    --sidebar-accent: hsl(240 5% 92%);
-    --sidebar-accent-foreground: hsl(240 4% 24%);
-    --sidebar-border: hsl(240 5% 88%);
-    --sidebar-ring: hsl(211 100% 45%);
-    --sidebar: hsl(240 4% 96%);
+    --sidebar-accent: hsl(240 5% 94%);
+    --sidebar-accent-foreground: hsl(240 6% 24%);
+    --sidebar-border: hsl(240 6% 90%);
+    --sidebar-ring: hsl(239 84% 64%);
+    --sidebar: hsl(0 0% 98%);
 }
 
 .dark {
-    --background: hsl(240 3% 4%);
-    --foreground: hsl(240 4% 96%);
+    --background: hsl(240 6% 4%);
+    --foreground: hsl(0 0% 98%);
     --card: hsl(240 4% 8%);
-    --card-foreground: hsl(240 4% 96%);
+    --card-foreground: hsl(0 0% 98%);
     --popover: hsl(240 4% 8%);
-    --popover-foreground: hsl(240 4% 96%);
-    --primary: hsl(211 100% 56%);
+    --popover-foreground: hsl(0 0% 98%);
+    --primary: hsl(239 84% 66%);
     --primary-foreground: hsl(0 0% 100%);
     --secondary: hsl(240 4% 14%);
-    --secondary-foreground: hsl(240 4% 96%);
+    --secondary-foreground: hsl(0 0% 98%);
     --muted: hsl(240 4% 12%);
-    --muted-foreground: hsl(240 4% 65%);
+    --muted-foreground: hsl(240 5% 64%);
     --accent: hsl(240 4% 14%);
-    --accent-foreground: hsl(240 4% 96%);
-    --destructive: hsl(0 62% 45%);
+    --accent-foreground: hsl(0 0% 98%);
+    --destructive: hsl(0 62% 55%);
     --destructive-foreground: hsl(0 0% 100%);
     --border: hsl(240 4% 16%);
     --input: hsl(240 4% 18%);
-    --ring: hsl(211 100% 56%);
-    --chart-1: hsl(211 100% 56%);
-    --chart-2: hsl(160 60% 50%);
-    --chart-3: hsl(30 90% 58%);
-    --chart-4: hsl(280 65% 62%);
-    --chart-5: hsl(340 75% 62%);
-    --sidebar-background: hsl(240 4% 6%);
-    --sidebar-foreground: hsl(240 4% 92%);
-    --sidebar-primary: hsl(240 4% 92%);
-    --sidebar-primary-foreground: hsl(240 4% 6%);
+    --ring: hsl(239 84% 70%);
+    --chart-1: hsl(239 84% 66%);
+    --chart-2: hsl(262 83% 66%);
+    --chart-3: hsl(199 89% 54%);
+    --chart-4: hsl(160 84% 48%);
+    --chart-5: hsl(32 95% 52%);
+    --sidebar-background: hsl(240 6% 6%);
+    --sidebar-foreground: hsl(0 0% 92%);
+    --sidebar-primary: hsl(0 0% 92%);
+    --sidebar-primary-foreground: hsl(240 6% 6%);
     --sidebar-accent: hsl(240 4% 14%);
-    --sidebar-accent-foreground: hsl(240 4% 92%);
+    --sidebar-accent-foreground: hsl(0 0% 92%);
     --sidebar-border: hsl(240 4% 16%);
-    --sidebar-ring: hsl(211 100% 56%);
-    --sidebar: hsl(240 4% 6%);
+    --sidebar-ring: hsl(239 84% 70%);
+    --sidebar: hsl(240 6% 6%);
 }
 
 @layer base {
@@ -220,32 +218,4 @@
             scroll-behavior: auto !important;
         }
     }
-}
-
-/*
-  Glassmorphism sutil estilo Liquid Glass (HIG):
-  relleno translúcido + blur con saturación + hairline de borde.
-*/
-@utility glass {
-    background-color: rgb(255 255 255 / 0.6);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
-    border-color: rgb(255 255 255 / 0.35);
-}
-
-@utility glass-strong {
-    background-color: rgb(255 255 255 / 0.75);
-    -webkit-backdrop-filter: blur(28px) saturate(200%);
-    backdrop-filter: blur(28px) saturate(200%);
-    border-color: rgb(255 255 255 / 0.45);
-}
-
-.dark .glass {
-    background-color: rgb(12 12 14 / 0.5);
-    border-color: rgb(255 255 255 / 0.08);
-}
-
-.dark .glass-strong {
-    background-color: rgb(12 12 14 / 0.7);
-    border-color: rgb(255 255 255 / 0.12);
 }

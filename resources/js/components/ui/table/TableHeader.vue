@@ -1,5 +1,5 @@
 <template>
-  <thead :class="customClass">
+  <thead :class="customClass ?? 'bg-muted/40'">
     <slot />
   </thead>
 </template>

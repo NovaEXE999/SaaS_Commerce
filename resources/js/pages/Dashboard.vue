@@ -87,7 +87,7 @@ const chartOptions = computed(() => ({
         fontFamily: 'inherit',
         background: 'transparent',
     },
-    colors: ['#0a84ff'],
+    colors: ['#6366f1'],
     fill: {
         type: 'gradient',
         gradient: {
@@ -105,7 +105,7 @@ const chartOptions = computed(() => ({
         enabled: false,
     },
     grid: {
-        borderColor: '#94a3b833',
+        borderColor: '#71717a26',
         strokeDashArray: 4,
         padding: {
             left: 10,
@@ -118,7 +118,7 @@ const chartOptions = computed(() => ({
         axisTicks: { show: false },
         labels: {
             style: {
-                colors: '#64748b',
+                colors: '#71717a',
                 fontSize: '12px',
             },
         },
@@ -127,7 +127,7 @@ const chartOptions = computed(() => ({
         labels: {
             formatter: (val: number) => `$${(val / 1000).toFixed(0)}k`,
             style: {
-                colors: '#64748b',
+                colors: '#71717a',
                 fontSize: '12px',
             },
         },

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, useForm, Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
-import { Plus, Pencil, Trash2, PackageOpen } from '@lucide/vue';
+import { Head, useForm, Link, router } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
+import { Plus, Pencil, Trash2, PackageOpen, Search } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -48,7 +48,36 @@ interface PaginationData {
 
 const props = defineProps<{
     products: PaginationData;
+    filters?: { search?: string };
 }>();
+
+// Búsqueda interactiva con debounce (mismo patrón que Clientes)
+const search = ref(props.filters?.search ?? '');
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+watch(search, (value) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+        router.get(
+            '/products',
+            { search: value || undefined },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ['products', 'filters'],
+            },
+        );
+    }, 350);
+});
+
+const goToPage = (page: number) => {
+    router.get(
+        '/products',
+        { page, search: search.value || undefined },
+        { preserveScroll: true, only: ['products', 'filters'] },
+    );
+};
 
 // Estado del Modal
 const isModalOpen = ref(false);
@@ -129,9 +158,19 @@ defineOptions({
                 <h2 class="text-3xl font-bold tracking-tight">Inventario</h2>
                 <p class="text-muted-foreground">Gestiona los productos de tu negocio.</p>
             </div>
-            <Button @click="openCreateModal">
-                <Plus class="mr-2 h-4 w-4" /> Nuevo Producto
-            </Button>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="relative">
+                    <Search class="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        v-model="search"
+                        class="w-72 pl-8"
+                        placeholder="Buscar por nombre o descripción…"
+                    />
+                </div>
+                <Button @click="openCreateModal">
+                    <Plus class="mr-2 h-4 w-4" /> Nuevo Producto
+                </Button>
+            </div>
         </div>
 
         <Card>
@@ -150,7 +189,10 @@ defineOptions({
                     <TableBody>
                         <TableRow v-if="products.data.length === 0">
                             <TableCell colspan="6" class="h-24 text-center">
-                                No hay productos registrados.
+                                <div class="flex flex-col items-center gap-2 py-4">
+                                    <PackageOpen class="h-8 w-8 text-muted-foreground" />
+                                    <span>No hay productos registrados. Crea el primero o ajusta tu búsqueda.</span>
+                                </div>
                             </TableCell>
                         </TableRow>
                         <TableRow v-for="product in products.data" :key="product.id">
@@ -160,15 +202,15 @@ defineOptions({
                             <TableCell class="text-muted-foreground truncate max-w-[200px]">
                                 {{ product.description || 'Sin descripción' }}
                             </TableCell>
-                            <TableCell class="text-right font-medium">
+                            <TableCell class="text-right font-medium tabular-nums">
                                 ${{ parseFloat(product.price).toLocaleString() }}
                             </TableCell>
-                            <TableCell class="text-right">
+                            <TableCell class="text-right tabular-nums">
                                 <span :class="{'text-red-500 font-bold': isLowStock(product)}">
                                     {{ product.stock }}
                                 </span>
                             </TableCell>
-                            <TableCell class="text-right text-muted-foreground">
+                            <TableCell class="text-right text-muted-foreground tabular-nums">
                                 {{ product.min_stock ?? 0 }}
                             </TableCell>
                             <TableCell class="text-right">
@@ -186,6 +228,20 @@ defineOptions({
                 </Table>
             </CardContent>
         </Card>
+
+        <div v-if="products.last_page > 1" class="flex items-center justify-between text-sm text-muted-foreground">
+            <span>
+                Página {{ products.current_page }} de {{ products.last_page }}
+            </span>
+            <div class="flex gap-2">
+                <Button variant="outline" size="sm" :disabled="products.current_page === 1" @click="goToPage(products.current_page - 1)">
+                    Anterior
+                </Button>
+                <Button variant="outline" size="sm" :disabled="products.current_page === products.last_page" @click="goToPage(products.current_page + 1)">
+                    Siguiente
+                </Button>
+            </div>
+        </div>
 
     </div>
 

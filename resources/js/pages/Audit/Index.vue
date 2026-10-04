@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import {
     Card,
     CardContent,
@@ -25,7 +25,8 @@ import {
     PackageX,
     UserX,
     ExternalLink,
-    CheckCircle2
+    CheckCircle2,
+    ScrollText
 } from '@lucide/vue';
 
 const props = defineProps<{
@@ -60,9 +61,42 @@ const props = defineProps<{
         role: string;
         deleted_at: string;
     }>;
+    auditTrail: {
+        data: Array<{
+            id: number;
+            action: string;
+            auditable_type: string | null;
+            auditable_id: number | null;
+            old_values: Record<string, unknown> | null;
+            new_values: Record<string, unknown> | null;
+            created_at: string;
+            actor: { name: string } | null;
+        }>;
+        current_page: number;
+        last_page: number;
+    };
 }>();
 
-const activeTab = ref<'appointments' | 'transfers' | 'products' | 'employees'>('appointments');
+const activeTab = ref<'appointments' | 'transfers' | 'products' | 'employees' | 'history'>('appointments');
+
+const goToAuditPage = (page: number) => {
+    router.get(
+        '/audit',
+        { audit_page: page },
+        { preserveScroll: true, only: ['auditTrail'] },
+    );
+};
+
+const actionLabel = (action: string) => {
+    const labels: Record<string, string> = {
+        'sale.created': 'Venta registrada',
+        'appointment.status_changed': 'Cita actualizada',
+        'product.disabled': 'Producto inhabilitado',
+        'employee.disabled': 'Empleado inhabilitado',
+        'employee.restored': 'Empleado reactivado',
+    };
+    return labels[action] ?? action;
+};
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('es-CO', {
@@ -132,6 +166,15 @@ const formatDate = (dateString: string) => {
                 >
                     <UserX class="mr-1.5 h-4 w-4" />
                     Empleados ({{ props.disabledEmployees.length }})
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    :class="{ 'bg-background shadow-xs font-semibold': activeTab === 'history' }"
+                    @click="activeTab = 'history'"
+                >
+                    <ScrollText class="mr-1.5 h-4 w-4" />
+                    Historial ({{ props.auditTrail.data.length }})
                 </Button>
             </div>
         </div>
@@ -292,6 +335,60 @@ const formatDate = (dateString: string) => {
                         </TableRow>
                     </TableBody>
                 </Table>
+            </CardContent>
+        </Card>
+        <!-- Tab 5: Historial inmutable -->
+        <Card v-if="activeTab === 'history'">
+            <CardHeader>
+                <CardTitle class="text-lg">Historial de Movimientos (Inmutable)</CardTitle>
+                <CardDescription>
+                    Bitácora paginada de quién hizo qué: ventas, citas, productos y personal, con valores antes/después.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div v-if="props.auditTrail.data.length === 0" class="text-center py-10 text-muted-foreground">
+                    <CheckCircle2 class="h-10 w-10 mx-auto mb-2 text-green-500 opacity-60" />
+                    Aún no hay movimientos registrados en la bitácora.
+                </div>
+                <div v-else class="space-y-4">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Fecha</TableHead>
+                                <TableHead>Actor</TableHead>
+                                <TableHead>Acción</TableHead>
+                                <TableHead>Detalle</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            <TableRow v-for="entry in props.auditTrail.data" :key="entry.id">
+                                <TableCell class="text-xs text-muted-foreground whitespace-nowrap">{{ formatDate(entry.created_at) }}</TableCell>
+                                <TableCell class="font-medium">{{ entry.actor?.name ?? 'Sistema' }}</TableCell>
+                                <TableCell>
+                                    <Badge variant="outline">{{ actionLabel(entry.action) }}</Badge>
+                                </TableCell>
+                                <TableCell class="text-xs text-muted-foreground">
+                                    <span v-if="entry.new_values?.status">Estado: {{ entry.new_values.status }}</span>
+                                    <span v-else-if="entry.new_values?.total_amount">Total: {{ formatCurrency(Number(entry.new_values.total_amount)) }}</span>
+                                    <span v-else-if="entry.new_values?.name">{{ String(entry.new_values.name) }}</span>
+                                    <span v-else-if="entry.old_values?.name">{{ String(entry.old_values.name) }}</span>
+                                    <span v-else class="font-mono">{{ entry.action }} #{{ entry.auditable_id }}</span>
+                                </TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
+                    <div v-if="props.auditTrail.last_page > 1" class="flex items-center justify-between text-sm text-muted-foreground">
+                        <span>Página {{ props.auditTrail.current_page }} de {{ props.auditTrail.last_page }}</span>
+                        <div class="flex gap-2">
+                            <Button variant="outline" size="sm" :disabled="props.auditTrail.current_page === 1" @click="goToAuditPage(props.auditTrail.current_page - 1)">
+                                Anterior
+                            </Button>
+                            <Button variant="outline" size="sm" :disabled="props.auditTrail.current_page === props.auditTrail.last_page" @click="goToAuditPage(props.auditTrail.current_page + 1)">
+                                Siguiente
+                            </Button>
+                        </div>
+                    </div>
+                </div>
             </CardContent>
         </Card>
     </div>

@@ -32,12 +32,25 @@ interface Customer {
     id: number;
     name: string;
     points: number;
+    identification?: string | null;
 }
 
 const props = defineProps<{
     products: Product[];
     customers: Customer[];
+    filters?: { search?: string };
 }>();
+
+// Buscador local del catálogo (los 200 productos ya vienen acotados del backend)
+const catalogSearch = ref('');
+
+const filteredProducts = computed(() => {
+    const term = catalogSearch.value.trim().toLowerCase();
+    if (!term) {
+        return props.products;
+    }
+    return props.products.filter((p) => p.name.toLowerCase().includes(term));
+});
 
 // Estado del Carrito
 const cart = ref<{ product: Product; quantity: number }[]>([]);
@@ -161,10 +174,16 @@ defineOptions({
                 <h2 class="text-2xl font-bold tracking-tight">Catálogo</h2>
                 <p class="text-muted-foreground">Selecciona los productos para agregar a la venta.</p>
             </div>
+
+            <Input
+                v-model="catalogSearch"
+                class="max-w-sm"
+                placeholder="Buscar producto en catálogo…"
+            />
             
             <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
                 <Card 
-                    v-for="product in products" 
+                    v-for="product in filteredProducts" 
                     :key="product.id"
                     class="cursor-pointer hover:border-primary transition-colors flex flex-col justify-between"
                     @click="addToCart(product)"
@@ -233,7 +252,7 @@ defineOptions({
                                 <SelectContent>
                                     <SelectItem value="none">Consumidor Final</SelectItem>
                                     <SelectItem v-for="c in customers" :key="c.id" :value="c.id">
-                                        {{ c.name }} ({{ c.points }} pts)
+                                        {{ c.name }}{{ c.identification ? ` · ${c.identification}` : '' }} ({{ c.points }} pts)
                                     </SelectItem>
                                 </SelectContent>
                             </Select>

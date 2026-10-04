@@ -9,7 +9,9 @@ use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -23,23 +25,46 @@ class AppointmentController extends Controller
     {
         $businessId = $request->user()->business_id;
 
-        // Cargar citas del día y futuras
-        $appointments = Appointment::with(['customer', 'user', 'service'])
+        // Agenda paginada con búsqueda (antes: get() sin cota ni filtros).
+        $appointments = Appointment::with(['customer:id,name', 'user:id,name', 'service:id,name,price'])
             ->where('business_id', $businessId)
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->string('search')->trim();
+                $query->where(function ($q) use ($search) {
+                    $q->where('status', 'like', "%{$search}%")
+                        ->orWhereHas('customer', function ($cq) use ($search) {
+                            $cq->where('name', 'like', "%{$search}%");
+                        });
+                });
+            })
             ->orderBy('start_time', 'asc')
-            ->get();
+            ->paginate(15)
+            ->withQueryString();
 
-        $customers = Customer::where('business_id', $businessId)->get();
+        $customers = Customer::where('business_id', $businessId)
+            ->select('id', 'name')
+            ->orderBy('name')
+            ->limit(200)
+            ->get();
         // Cargamos todos los usuarios que pueden ser barberos
-        $barbers = User::where('business_id', $businessId)->get();
+        $barbers = User::where('business_id', $businessId)
+            ->select('id', 'name')
+            ->orderBy('name')
+            ->limit(100)
+            ->get();
         // Catálogo de servicios con precio para el agendamiento
-        $services = Service::where('business_id', $businessId)->orderBy('name')->get();
+        $services = Service::where('business_id', $businessId)
+            ->select('id', 'name', 'price')
+            ->orderBy('name')
+            ->limit(200)
+            ->get();
 
         return Inertia::render('Appointments/Index', [
             'appointments' => $appointments,
             'customers' => $customers,
             'barbers' => $barbers,
             'services' => $services,
+            'filters' => $request->only('search'),
         ]);
     }
 
@@ -134,6 +159,19 @@ class AppointmentController extends Controller
             $this->recordAppointmentSale($appointment, $validated['payment_method']);
         }
 
+        AuditLogger::record(
+            $appointment->business_id,
+            $request->user()->id,
+            'appointment.status_changed',
+            $appointment,
+            ['status' => $previousStatus],
+            [
+                'status' => $validated['status'],
+                'justification' => $validated['justification'] ?? null,
+            ],
+            $request->ip(),
+        );
+
         // Disparar WebSocket al Televisor y app web de clientes (best-effort).
         try {
             broadcast(new TurnUpdated($appointment->business_id, $appointment->load('customer', 'user')));
@@ -177,7 +215,7 @@ class AppointmentController extends Controller
         }
 
         DB::transaction(function () use ($appointment, $paymentMethod) {
-            Sale::create([
+            $sale = Sale::create([
                 'business_id' => $appointment->business_id,
                 'user_id' => $appointment->user_id, // El barbero que prestó el servicio
                 'appointment_id' => $appointment->id,
@@ -195,7 +233,22 @@ class AppointmentController extends Controller
                     $customer->increment('points', $pointsEarned);
                 }
             }
+
+            AuditLogger::record(
+                $appointment->business_id,
+                $appointment->user_id,
+                'sale.created',
+                $sale,
+                null,
+                [
+                    'total_amount' => $appointment->price,
+                    'payment_method' => $paymentMethod,
+                    'appointment_id' => $appointment->id,
+                ],
+            );
         });
+
+        Cache::forget("dashboard:{$appointment->business_id}");
     }
 
     /**

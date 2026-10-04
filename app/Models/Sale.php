@@ -15,6 +15,7 @@ class Sale extends Model
         'business_id',
         'user_id',
         'appointment_id',
+        'customer_id',
         'total_amount',
         'payment_method',
         'payment_proof_path',
@@ -33,6 +34,11 @@ class Sale extends Model
     public function appointment(): BelongsTo
     {
         return $this->belongsTo(Appointment::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     public function items(): HasMany

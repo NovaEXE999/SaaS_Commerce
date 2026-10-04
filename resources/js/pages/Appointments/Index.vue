@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, useForm, Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
-import { Calendar, Plus, CheckCircle, XCircle, Clock } from '@lucide/vue';
+import { Head, useForm, Link, router } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
+import { Calendar, Plus, CheckCircle, XCircle, Clock, Search } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,11 +11,44 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const props = defineProps<{
-    appointments: any[];
+    appointments: {
+        data: any[];
+        current_page: number;
+        last_page: number;
+    };
     customers: any[];
     barbers: any[];
     services: any[];
+    filters?: { search?: string };
 }>();
+
+// Búsqueda interactiva con debounce (cliente o estado)
+const search = ref(props.filters?.search ?? '');
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+watch(search, (value) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+        router.get(
+            '/appointments',
+            { search: value || undefined },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ['appointments', 'filters'],
+            },
+        );
+    }, 350);
+});
+
+const goToPage = (page: number) => {
+    router.get(
+        '/appointments',
+        { page, search: search.value || undefined },
+        { preserveScroll: true, only: ['appointments', 'filters'] },
+    );
+};
 
 // Estado del Modal de Nueva Cita
 const isCreateModalOpen = ref(false);
@@ -82,6 +115,14 @@ defineOptions({ layout: { breadcrumbs: [{ title: 'Dashboard', href: '/dashboard'
                 <p class="text-muted-foreground">Controla los turnos y el televisor en tiempo real.</p>
             </div>
             <div class="flex gap-4">
+                <div class="relative">
+                    <Search class="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        v-model="search"
+                        class="w-64 pl-8"
+                        placeholder="Buscar por cliente o estado…"
+                    />
+                </div>
                 <Button variant="outline" as-child>
                     <a href="/turnero" target="_blank">Ver Pantalla TV</a>
                 </Button>
@@ -105,12 +146,20 @@ defineOptions({ layout: { breadcrumbs: [{ title: 'Dashboard', href: '/dashboard'
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <TableRow v-for="app in appointments" :key="app.id">
+                        <TableRow v-if="appointments.data.length === 0">
+                            <TableCell colspan="6" class="h-24 text-center">
+                                <div class="flex flex-col items-center gap-2 py-4">
+                                    <Calendar class="h-8 w-8 text-muted-foreground" />
+                                    <span>No hay citas registradas. Agenda la primera o ajusta tu búsqueda.</span>
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                        <TableRow v-for="app in appointments.data" :key="app.id">
                             <TableCell class="font-medium">
                                 {{ new Date(app.start_time).toLocaleString() }}
                             </TableCell>
-                            <TableCell>{{ app.customer.name }}</TableCell>
-                            <TableCell>{{ app.user.name }}</TableCell>
+                            <TableCell>{{ app.customer?.name ?? '—' }}</TableCell>
+                            <TableCell>{{ app.user?.name ?? '—' }}</TableCell>
                             <TableCell>
                                 <span v-if="app.service">{{ app.service.name }}</span>
                                 <span v-else class="text-muted-foreground">—</span>
@@ -149,6 +198,20 @@ defineOptions({ layout: { breadcrumbs: [{ title: 'Dashboard', href: '/dashboard'
                 </Table>
             </CardContent>
         </Card>
+
+        <div v-if="appointments.last_page > 1" class="flex items-center justify-between text-sm text-muted-foreground">
+            <span>
+                Página {{ appointments.current_page }} de {{ appointments.last_page }}
+            </span>
+            <div class="flex gap-2">
+                <Button variant="outline" size="sm" :disabled="appointments.current_page === 1" @click="goToPage(appointments.current_page - 1)">
+                    Anterior
+                </Button>
+                <Button variant="outline" size="sm" :disabled="appointments.current_page === appointments.last_page" @click="goToPage(appointments.current_page + 1)">
+                    Siguiente
+                </Button>
+            </div>
+        </div>
     </div>
 
     <!-- Modal Crear Cita -->

@@ -56,6 +56,9 @@ interface Sale {
     user: {
         name: string;
     };
+    customer?: {
+        name: string;
+    } | null;
     items: SaleItem[];
 }
 
@@ -138,6 +141,7 @@ const formatDate = (dateString: string) => {
                                 <TableHead class="w-[90px]">Ticket #</TableHead>
                                 <TableHead>Fecha y Hora</TableHead>
                                 <TableHead>Cajero / Vendedor</TableHead>
+                                <TableHead>Cliente</TableHead>
                                 <TableHead>Método de Pago</TableHead>
                                 <TableHead>Ítems</TableHead>
                                 <TableHead>Total Cobrado</TableHead>
@@ -149,6 +153,7 @@ const formatDate = (dateString: string) => {
                                 <TableCell class="font-bold">#{{ sale.id }}</TableCell>
                                 <TableCell class="text-sm">{{ formatDate(sale.created_at) }}</TableCell>
                                 <TableCell class="font-medium">{{ sale.user?.name }}</TableCell>
+                                <TableCell class="text-sm text-muted-foreground">{{ sale.customer?.name ?? 'Consumidor final' }}</TableCell>
                                 <TableCell>
                                     <Badge 
                                         :variant="sale.payment_method === 'efectivo' ? 'secondary' : sale.payment_method === 'transferencia' ? 'outline' : 'default'"
@@ -203,6 +208,7 @@ const formatDate = (dateString: string) => {
                     </DialogTitle>
                     <DialogDescription>
                         Emitido por {{ selectedSale.user?.name }} el {{ formatDate(selectedSale.created_at) }}
+                        · Cliente: {{ selectedSale.customer?.name ?? 'Consumidor final' }}
                     </DialogDescription>
                 </DialogHeader>
 

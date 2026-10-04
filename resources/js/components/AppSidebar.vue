@@ -137,13 +137,13 @@ const mainNavItems = computed<NavItem[]>(() => {
 
 const footerNavItems: NavItem[] = [
     {
-        title: 'Ajustes de Negocio',
-        href: '#',
+        title: 'Mi cuenta',
+        href: '/settings/profile',
         icon: Settings,
     },
     {
-        title: 'Soporte',
-        href: '#',
+        title: 'Apariencia',
+        href: '/settings/appearance',
         icon: LifeBuoy,
     },
 ];
@@ -153,7 +153,7 @@ const footerNavItems: NavItem[] = [
     <Sidebar
         collapsible="icon"
         variant="inset"
-        class="bg-sidebar/85 shadow-soft backdrop-blur-xl backdrop-saturate-150"
+        class="bg-sidebar shadow-soft"
     >
         <SidebarHeader>
             <SidebarMenu>
