@@ -109,10 +109,10 @@ const businessTypes = [
     <div class="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground">
 
         <!-- Navbar Superior -->
-        <header class="border-b bg-card/60 backdrop-blur-md sticky top-0 z-50">
+        <header class="glass border-b sticky top-0 z-50">
             <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                    <div class="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold shadow-md">
+                    <div class="h-9 w-9 rounded-lg bg-linear-to-br from-primary to-primary/85 flex items-center justify-center text-primary-foreground font-bold shadow-soft">
                         <Layers class="h-5 w-5" />
                     </div>
                     <span class="font-bold text-lg tracking-tight">
@@ -142,7 +142,8 @@ const businessTypes = [
         </header>
 
         <!-- Hero Section -->
-        <section class="relative overflow-hidden py-16 md:py-24 border-b bg-linear-to-b from-muted/50 to-background">
+        <section class="relative overflow-hidden py-16 md:py-24 border-b bg-linear-to-b from-muted/40 to-background">
+            <div aria-hidden="true" class="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 h-72 w-[42rem] rounded-full bg-primary/10 blur-3xl"></div>
             <div class="max-w-6xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
 
                 <div class="lg:col-span-7 space-y-6">
@@ -156,11 +157,11 @@ const businessTypes = [
                         </span>
                     </div>
 
-                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
+                    <h1 class="text-4xl md:text-5xl lg:text-[56px] font-bold tracking-[-0.02em] leading-[1.1]">
                         Bienvenido a NovaSaaS.
                     </h1>
 
-                    <p class="text-lg text-muted-foreground leading-relaxed">
+                    <p class="text-lg md:text-xl text-muted-foreground leading-relaxed max-w-xl">
                         La plataforma que le da trazabilidad total a tu negocio: cada venta, cada producto
                         y cada cita quedan registrados, medidos y bajo control. Menos cuadernos, más crecimiento.
                     </p>
@@ -191,15 +192,15 @@ const businessTypes = [
 
                     <div class="grid grid-cols-3 gap-4 pt-4 border-t">
                         <div>
-                            <div class="text-2xl font-bold text-primary">{{ props.stats.businesses }}</div>
+                            <div class="text-2xl font-bold text-primary tabular-nums tracking-tight">{{ props.stats.businesses }}</div>
                             <div class="text-xs text-muted-foreground">Negocios registrados</div>
                         </div>
                         <div>
-                            <div class="text-2xl font-bold text-primary">{{ props.stats.appointments }}</div>
+                            <div class="text-2xl font-bold text-primary tabular-nums tracking-tight">{{ props.stats.appointments }}</div>
                             <div class="text-xs text-muted-foreground">Citas gestionadas</div>
                         </div>
                         <div>
-                            <div class="text-2xl font-bold text-primary">{{ props.stats.points }}</div>
+                            <div class="text-2xl font-bold text-primary tabular-nums tracking-tight">{{ props.stats.points }}</div>
                             <div class="text-xs text-muted-foreground">Puntos otorgados</div>
                         </div>
                     </div>
@@ -207,7 +208,7 @@ const businessTypes = [
 
                 <!-- Tarjeta de propuesta de valor -->
                 <div class="lg:col-span-5">
-                    <Card class="shadow-xl border-primary/20 bg-card">
+                    <Card class="shadow-float border-primary/20 bg-white/70 dark:bg-white/[0.06] backdrop-blur-xl backdrop-saturate-150">
                         <CardHeader>
                             <CardTitle class="text-xl flex items-center gap-2">
                                 <TrendingUp class="h-5 w-5 text-primary" />
@@ -248,7 +249,7 @@ const businessTypes = [
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card v-for="(type, idx) in businessTypes" :key="idx" class="hover:shadow-md transition-shadow">
+                <Card v-for="(type, idx) in businessTypes" :key="idx" class="bg-white/60 dark:bg-white/[0.05] backdrop-blur-xl backdrop-saturate-150 border-white/40 dark:border-white/10 hover:-translate-y-1 hover:shadow-lift transition-all duration-300 ease-out">
                     <CardHeader>
                         <div class="h-11 w-11 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-2">
                             <component :is="type.icon" class="h-6 w-6" />
@@ -276,7 +277,7 @@ const businessTypes = [
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <Card v-for="(feature, idx) in features" :key="idx" class="hover:shadow-md transition-shadow bg-card">
+                    <Card v-for="(feature, idx) in features" :key="idx" class="bg-white/60 dark:bg-white/[0.05] backdrop-blur-xl backdrop-saturate-150 border-white/40 dark:border-white/10 hover:-translate-y-1 hover:shadow-lift transition-all duration-300 ease-out">
                         <CardHeader>
                             <div class="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-2">
                                 <component :is="feature.icon" class="h-5 w-5" />
@@ -295,7 +296,7 @@ const businessTypes = [
 
         <!-- CTA final -->
         <section class="py-16 max-w-6xl mx-auto px-4 w-full">
-            <Card class="border-primary/20 bg-linear-to-b from-primary/10 to-background text-center py-12 px-6">
+            <Card class="border-primary/25 bg-linear-to-b from-primary/15 to-transparent text-center py-14 px-6 shadow-float">
                 <h2 class="text-3xl font-bold tracking-tight">Registra tu negocio en minutos</h2>
                 <p class="text-muted-foreground mt-2 max-w-xl mx-auto">
                     Crea tu cuenta como administrador, configura tu inventario o tus servicios,
