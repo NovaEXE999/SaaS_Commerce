@@ -65,10 +65,10 @@ const formatPrice = (value: string | number) => {
     <div class="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground">
 
         <!-- Navbar Superior -->
-        <header class="border-b bg-card/60 backdrop-blur-md sticky top-0 z-50">
+        <header class="glass border-b sticky top-0 z-50">
             <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                    <div class="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold shadow-md">
+                    <div class="h-9 w-9 rounded-lg bg-linear-to-br from-primary to-primary/85 flex items-center justify-center text-primary-foreground font-bold shadow-soft">
                         <component :is="isPapeleria ? NotebookPen : Store" class="h-5 w-5" />
                     </div>
                     <span class="font-bold text-lg tracking-tight">
@@ -98,7 +98,8 @@ const formatPrice = (value: string | number) => {
         </header>
 
         <!-- Hero Section -->
-        <section class="relative overflow-hidden py-16 md:py-24 border-b bg-linear-to-b from-muted/50 to-background">
+        <section class="relative overflow-hidden py-16 md:py-24 border-b bg-linear-to-b from-muted/40 to-background">
+            <div aria-hidden="true" class="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 h-72 w-[42rem] rounded-full bg-primary/10 blur-3xl"></div>
             <div class="max-w-6xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
 
                 <div class="lg:col-span-7 space-y-6">
@@ -112,7 +113,7 @@ const formatPrice = (value: string | number) => {
                         </span>
                     </div>
 
-                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
+                    <h1 class="text-4xl md:text-5xl lg:text-[56px] font-bold tracking-[-0.02em] leading-[1.1]">
                         {{ content.title }}
                     </h1>
 
@@ -202,7 +203,7 @@ const formatPrice = (value: string | number) => {
             </div>
 
             <div v-if="props.products && props.products.length > 0" class="grid grid-cols-2 md:grid-cols-4 gap-6">
-                <Card v-for="product in props.products" :key="product.id" class="hover:shadow-md transition-shadow">
+                <Card v-for="product in props.products" :key="product.id" class="bg-white/60 dark:bg-white/[0.05] backdrop-blur-xl backdrop-saturate-150 border-white/40 dark:border-white/10 hover:-translate-y-1 hover:shadow-lift transition-all duration-300 ease-out">
                     <CardHeader class="pb-2">
                         <CardTitle class="text-base font-bold truncate">{{ product.name }}</CardTitle>
                         <CardDescription class="truncate text-xs">

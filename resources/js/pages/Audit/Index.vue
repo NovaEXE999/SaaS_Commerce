@@ -214,7 +214,7 @@ const formatDate = (dateString: string) => {
                                     v-if="sale.payment_proof_path" 
                                     :href="`/storage/${sale.payment_proof_path}`" 
                                     target="_blank"
-                                    class="inline-flex items-center gap-1.5 text-xs text-blue-600 hover:underline font-medium"
+                                    class="inline-flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
                                 >
                                     <ExternalLink class="h-3.5 w-3.5" />
                                     Ver Pantallazo de Pago

@@ -160,7 +160,7 @@ defineOptions({
                             <TableCell class="text-right">
                                 <div class="flex justify-end gap-2">
                                     <Button variant="ghost" size="icon" @click="openEditModal(customer)">
-                                        <Pencil class="h-4 w-4 text-blue-500" />
+                                        <Pencil class="h-4 w-4 text-primary" />
                                     </Button>
                                     <Button
                                         variant="ghost"

@@ -214,7 +214,7 @@ const formatDate = (dateString: string) => {
                             <a 
                                 :href="`/storage/${selectedSale.payment_proof_path}`" 
                                 target="_blank"
-                                class="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline font-semibold"
+                                class="inline-flex items-center gap-1 text-xs text-primary hover:underline font-semibold"
                             >
                                 <ExternalLink class="h-3.5 w-3.5" />
                                 Ver Comprobante Adjunto

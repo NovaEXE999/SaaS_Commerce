@@ -123,10 +123,10 @@ const services = computed(() => {
     <div class="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground">
         
         <!-- Navbar Superior -->
-        <header class="border-b bg-card/60 backdrop-blur-md sticky top-0 z-50">
+        <header class="glass border-b sticky top-0 z-50">
             <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                    <div class="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold shadow-md">
+                    <div class="h-9 w-9 rounded-lg bg-linear-to-br from-primary to-primary/85 flex items-center justify-center text-primary-foreground font-bold shadow-soft">
                         <Scissors class="h-5 w-5" />
                     </div>
                     <span class="font-bold text-lg tracking-tight">
@@ -140,7 +140,7 @@ const services = computed(() => {
                 <div class="flex items-center gap-3">
                     <Link href="/turnero">
                         <Button variant="outline" size="sm" class="gap-1.5 hidden md:flex">
-                            <Tv class="h-4 w-4 text-blue-500" />
+                            <Tv class="h-4 w-4 text-primary" />
                             Turnero en Vivo
                         </Button>
                     </Link>
@@ -163,7 +163,8 @@ const services = computed(() => {
         </header>
 
         <!-- Hero Section -->
-        <section class="relative overflow-hidden py-16 md:py-24 border-b bg-linear-to-b from-muted/50 to-background">
+        <section class="relative overflow-hidden py-16 md:py-24 border-b bg-linear-to-b from-muted/40 to-background">
+            <div aria-hidden="true" class="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 h-72 w-[42rem] rounded-full bg-primary/10 blur-3xl"></div>
             <div class="max-w-6xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                 
                 <div class="lg:col-span-7 space-y-6">
@@ -339,7 +340,7 @@ const services = computed(() => {
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card v-for="(service, idx) in services" :key="idx" class="hover:shadow-md transition-shadow">
+                <Card v-for="(service, idx) in services" :key="idx" class="bg-white/60 dark:bg-white/[0.05] backdrop-blur-xl backdrop-saturate-150 border-white/40 dark:border-white/10 hover:-translate-y-1 hover:shadow-lift transition-all duration-300 ease-out">
                     <CardHeader>
                         <div class="flex items-center justify-between">
                             <CardTitle class="text-lg font-bold">{{ service.name }}</CardTitle>
