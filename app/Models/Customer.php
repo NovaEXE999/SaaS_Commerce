@@ -14,6 +14,7 @@ class Customer extends Model
     protected $fillable = [
         'business_id',
         'name',
+        'identification',
         'phone',
         'points',
     ];

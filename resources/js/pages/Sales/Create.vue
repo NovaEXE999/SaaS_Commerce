@@ -63,7 +63,7 @@ const totalAmount = computed(() => {
 
 // Formulario de Venta
 const form = useForm({
-    customer_id: null as number | null,
+    customer_id: null as number | string | null,
     payment_method: 'efectivo',
     payment_proof: null as File | null,
     products: [] as { id: number; quantity: number }[],
@@ -71,7 +71,7 @@ const form = useForm({
 });
 
 const selectedCustomer = computed(() => {
-    return props.customers.find(c => c.id === form.customer_id) ?? null;
+    return props.customers.find((c) => c.id === Number(form.customer_id)) ?? null;
 });
 
 const maxRedeemablePoints = computed(() => {
@@ -116,6 +116,13 @@ const submitSale = () => {
         id: item.product.id,
         quantity: item.quantity,
     }));
+
+    // Normalizar cliente: el Select usa el centinela 'none' para Consumidor Final
+    if (form.customer_id === 'none' || form.customer_id === 'null' || form.customer_id === '') {
+        form.customer_id = null;
+    } else if (form.customer_id !== null) {
+        form.customer_id = Number(form.customer_id);
+    }
 
     // Normalizar canje: sin cliente no hay canje
     if (!form.customer_id) {
@@ -224,7 +231,7 @@ defineOptions({
                                     <SelectValue placeholder="Seleccionar Cliente (Opcional)" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem :value="null">Consumidor Final</SelectItem>
+                                    <SelectItem value="none">Consumidor Final</SelectItem>
                                     <SelectItem v-for="c in customers" :key="c.id" :value="c.id">
                                         {{ c.name }} ({{ c.points }} pts)
                                     </SelectItem>
@@ -271,6 +278,12 @@ defineOptions({
                         </div>
 
                         <span v-if="(form.errors as any).error" class="text-sm text-red-500 block">{{ (form.errors as any).error }}</span>
+
+                        <ul v-if="Object.keys(form.errors).length" class="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-3">
+                            <li v-for="(msg, key) in form.errors" :key="key" class="text-xs text-destructive">
+                                {{ msg }}
+                            </li>
+                        </ul>
 
                         <Button type="submit" class="w-full" size="lg" :disabled="form.processing || cart.length === 0">
                             Procesar Venta

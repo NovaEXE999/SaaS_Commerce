@@ -27,6 +27,13 @@ class EmployeeController extends Controller
         $employees = User::withTrashed()
             ->where('business_id', $businessId)
             ->where('id', '!=', $request->user()->id)
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->string('search')->trim();
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
             ->orderBy('created_at', 'desc')
             ->get()
             ->map(function ($employee) {
@@ -43,6 +50,7 @@ class EmployeeController extends Controller
 
         return Inertia::render('Employees/Index', [
             'employees' => $employees,
+            'filters' => $request->only('search'),
         ]);
     }
 

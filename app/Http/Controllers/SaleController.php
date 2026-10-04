@@ -8,6 +8,8 @@ use App\Models\Product;
 use App\Models\Sale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -61,17 +63,32 @@ class SaleController extends Controller
      */
     public function store(Request $request)
     {
+        $businessId = $request->user()->business_id;
+
+        // Normalizar: Inertia envía claves con null/centinelas, y Laravel ejecuta
+        // las reglas sobre valores null cuando la clave está PRESENTE (solo se
+        // saltan si la clave está ausente o la regla es nullable). Por eso se
+        // eliminan del request en lugar de asignar null.
+        $customerId = $request->input('customer_id');
+        if (in_array($customerId, [null, '', 'none', 'null'], true)) {
+            $request->request->remove('customer_id');
+        }
+
+        if (! $request->hasFile('payment_proof')) {
+            $request->request->remove('payment_proof');
+            $request->files->remove('payment_proof');
+        }
+
         $validated = $request->validate([
             'customer_id' => 'nullable|exists:customers,id',
             'payment_method' => 'required|in:efectivo,transferencia,tarjeta',
             'payment_proof' => 'required_if:payment_method,transferencia|image|max:5120', // max 5MB
             'products' => 'required|array|min:1',
-            'products.*.id' => 'required|exists:products,id',
+            'products.*.id' => ['required', Rule::exists('products', 'id')->where('business_id', $businessId)],
             'products.*.quantity' => 'required|integer|min:1',
             'points_to_redeem' => 'nullable|integer|min:0',
         ]);
 
-        $businessId = $request->user()->business_id;
         $totalAmount = 0;
         $itemsData = [];
 
@@ -184,6 +201,11 @@ class SaleController extends Controller
             if ($e instanceof ValidationException) {
                 throw $e;
             }
+
+            Log::error('Error al registrar venta en POS', [
+                'business_id' => $businessId,
+                'error' => $e->getMessage(),
+            ]);
 
             return back()->withErrors(['error' => $e->getMessage()]);
         }

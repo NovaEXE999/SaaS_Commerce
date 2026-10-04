@@ -39,6 +39,8 @@ export default defineConfig({
                 '**/.cursor/**',
                 '**/.junie/**',
                 '**/vendor/**',
+                '**/.*.tmpdir/**',
+                '**/.*.tmp',
             ],
         },
     },

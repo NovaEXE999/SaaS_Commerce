@@ -41,18 +41,24 @@ class DashboardController extends Controller
         }
 
         // 2. Gráfico Financiero de los últimos 7 días (ApexCharts)
+        // Una sola consulta agrupada en lugar de 7 consultas individuales.
+        $chartStart = Carbon::today()->subDays(6)->startOfDay();
+
+        $chartTotals = Sale::where('business_id', $businessId)
+            ->where('created_at', '>=', $chartStart)
+            ->selectRaw('DATE(created_at) as sale_day, SUM(total_amount) as day_total')
+            ->groupBy('sale_day')
+            ->pluck('day_total', 'sale_day');
+
         $chartCategories = [];
         $chartData = [];
 
         for ($i = 6; $i >= 0; $i--) {
             $date = Carbon::today()->subDays($i);
+            $key = $date->toDateString();
             $dayLabel = $date->translatedFormat('D d');
-            $dayTotal = (float) Sale::where('business_id', $businessId)
-                ->whereDate('created_at', $date)
-                ->sum('total_amount');
-
             $chartCategories[] = ucfirst($dayLabel);
-            $chartData[] = $dayTotal;
+            $chartData[] = (float) ($chartTotals[$key] ?? 0);
         }
 
         // 3. Clientes y Puntos

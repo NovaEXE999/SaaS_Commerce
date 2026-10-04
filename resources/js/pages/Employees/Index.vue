@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Head, useForm, router } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import {
     Card,
     CardContent,
@@ -36,7 +36,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { UserCheck, UserX, UserPlus, Users, Shield } from '@lucide/vue';
+import { UserCheck, UserX, UserPlus, Users, Shield, Search } from '@lucide/vue';
 
 const props = defineProps<{
     employees: Array<{
@@ -48,7 +48,28 @@ const props = defineProps<{
         deleted_at: string | null;
         created_at: string;
     }>;
+    filters?: { search?: string };
 }>();
+
+// Búsqueda interactiva con debounce
+const search = ref(props.filters?.search ?? '');
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+watch(search, (value) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+        router.get(
+            '/employees',
+            { search: value || undefined },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: ['employees', 'filters'],
+            },
+        );
+    }, 350);
+});
 
 const isCreateModalOpen = ref(false);
 
@@ -101,14 +122,23 @@ const formatDate = (dateString: string) => {
                 </p>
             </div>
 
-            <!-- Botón / Modal Crear Empleado -->
-            <Dialog v-model:open="isCreateModalOpen">
-                <DialogTrigger as-child>
-                    <Button class="gap-2">
-                        <UserPlus class="h-4 w-4" />
-                        Nuevo Empleado
-                    </Button>
-                </DialogTrigger>
+            <!-- Buscador + Botón / Modal Crear Empleado -->
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="relative">
+                    <Search class="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        v-model="search"
+                        class="w-72 pl-8"
+                        placeholder="Buscar por nombre o correo…"
+                    />
+                </div>
+                <Dialog v-model:open="isCreateModalOpen">
+                    <DialogTrigger as-child>
+                        <Button class="gap-2">
+                            <UserPlus class="h-4 w-4" />
+                            Nuevo Empleado
+                        </Button>
+                    </DialogTrigger>
                 <DialogContent class="sm:max-w-[425px]">
                     <DialogHeader>
                         <DialogTitle>Registrar Nuevo Empleado</DialogTitle>
@@ -156,7 +186,8 @@ const formatDate = (dateString: string) => {
                         </DialogFooter>
                     </form>
                 </DialogContent>
-            </Dialog>
+                </Dialog>
+            </div>
         </div>
 
         <!-- Tabla de Empleados -->

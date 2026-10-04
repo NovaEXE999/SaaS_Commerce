@@ -18,12 +18,22 @@ class CustomerController extends Controller
         $businessId = $request->user()->business_id;
 
         $customers = Customer::where('business_id', $businessId)
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->string('search')->trim();
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('identification', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                });
+            })
             ->withCount('appointments')
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         return Inertia::render('Customers/Index', [
             'customers' => $customers,
+            'filters' => $request->only('search'),
         ]);
     }
 
@@ -34,6 +44,7 @@ class CustomerController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'identification' => 'nullable|string|max:30',
             'phone' => 'nullable|string|max:20',
         ]);
 
@@ -55,6 +66,7 @@ class CustomerController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'identification' => 'nullable|string|max:30',
             'phone' => 'nullable|string|max:20',
         ]);
 
