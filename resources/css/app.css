@@ -44,6 +44,10 @@
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
 
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
@@ -65,15 +69,41 @@
 }
 
 /*
-  Sombras estilo Linear: cortas, nítidas, de baja opacidad.
-  Generan las utilidades shadow-soft, shadow-lift y shadow-float.
+  Sombras estilo Apple: difusas, de gran apertura y muy baja opacidad.
+  Apple's design language evita bordes duros; la profundidad viene de
+  desenfoque + sombra amplia, nunca de un borde marcado.
+  Generan las utilidades shadow-soft, shadow-lift, shadow-float y shadow-glow.
 */
 @theme {
     --shadow-soft: 0 1px 2px 0 rgb(0 0 0 / 0.04);
     --shadow-lift:
-        0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.12);
+        0 1px 2px rgb(0 0 0 / 0.03), 0 12px 28px -14px rgb(0 0 0 / 0.14);
     --shadow-float:
-        0 8px 30px rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.06);
+        0 24px 60px -20px rgb(0 0 0 / 0.18), 0 4px 12px -4px rgb(0 0 0 / 0.06);
+    --shadow-glow: 0 0 0 1px rgb(255 255 255 / 0.6) inset;
+
+    /* Curvas de movimiento. Apple usa deceleración suave en entrada
+       y un spring casi lineal en interacción directa. */
+    --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    /* Degradado metálico que hace eco del logo cromo de NovaSaaS. */
+    --gradient-chrome: linear-gradient(
+        145deg,
+        hsl(240 6% 100%) 0%,
+        hsl(240 8% 88%) 28%,
+        hsl(240 6% 62%) 52%,
+        hsl(240 8% 92%) 74%,
+        hsl(240 6% 100%) 100%
+    );
+    --gradient-chrome-dark: linear-gradient(
+        145deg,
+        hsl(240 5% 34%) 0%,
+        hsl(240 6% 16%) 34%,
+        hsl(240 4% 8%) 58%,
+        hsl(240 5% 22%) 78%,
+        hsl(240 5% 30%) 100%
+    );
 }
 
 /*
@@ -106,80 +136,133 @@
 }
 
 /*
-  Paleta profesional estilo Linear/Stripe.
-  Neutros zinc, acento índigo, superficies sólidas y hairline borders.
+  Paleta estilo Apple HIG — variante grafito/plata.
+
+  Principio rector: la interfaz es monocroma. El logo es cromo, así que
+  el acento NO es un color de marca sino el propio metal: grafito para
+  la acción y plata para las superficies. El color solo aparece donde
+  significa algo (verde = éxito, ámbar = alerta, rojo = error).
+
+  Escala de referencia tomada del logo:
+    grafito profundo  #1C1C1E   tinta y bordes fuertes
+    grafito medio     #6E6E73   acción primaria (5:1 sobre blanco)
+    plata             #AEAEB2   apoyo, texto secundario fuerte
+    plata clara       #D1D1D6   separadores y superficies
+    plata nívea       #F2F2F7   canvas
+
+  Por qué grafito medio y no un gris claro: con #6E6E73 el texto blanco
+  del botón mantiene 5:1 (AA) y `text-primary` sobre blanco también,
+  así que el mismo token sirve para llenar y para rotular.
 */
 :root {
-    --background: hsl(0 0% 98%);
-    --foreground: hsl(240 6% 10%);
+    /* Superficies */
+    --background: hsl(240 5% 96%); /* #F2F2F7 plata nívea */
+    --foreground: hsl(240 6% 11%); /* #1C1C1E grafito profundo */
     --card: hsl(0 0% 100%);
-    --card-foreground: hsl(240 6% 10%);
+    --card-foreground: hsl(240 6% 11%);
     --popover: hsl(0 0% 100%);
-    --popover-foreground: hsl(240 6% 10%);
-    --primary: hsl(239 84% 60%);
+    --popover-foreground: hsl(240 6% 11%);
+
+    /* Acción primaria: grafito medio */
+    --primary: hsl(240 5% 43%); /* #6E6E73 */
     --primary-foreground: hsl(0 0% 100%);
-    --secondary: hsl(240 5% 96%);
-    --secondary-foreground: hsl(240 6% 10%);
-    --muted: hsl(240 5% 96%);
-    --muted-foreground: hsl(240 4% 46%);
-    --accent: hsl(240 5% 96%);
-    --accent-foreground: hsl(240 6% 10%);
-    --destructive: hsl(0 72% 51%);
+
+    /* Neutros secundarios */
+    --secondary: hsl(240 5% 93%);
+    --secondary-foreground: hsl(240 6% 11%);
+    --muted: hsl(240 5% 93%);
+    --muted-foreground: hsl(240 3% 46%); /* #6E6E73 rotulado */
+    --accent: hsl(240 5% 93%);
+    --accent-foreground: hsl(240 6% 11%);
+
+    /* Semánticos: el único color permitido, y solo si comunica estado */
+    --destructive: hsl(3 78% 52%);
     --destructive-foreground: hsl(0 0% 100%);
-    --border: hsl(240 6% 90%);
-    --input: hsl(240 6% 90%);
-    --ring: hsl(239 84% 64%);
-    --chart-1: hsl(239 84% 60%);
-    --chart-2: hsl(262 83% 58%);
-    --chart-3: hsl(199 89% 48%);
-    --chart-4: hsl(160 84% 39%);
-    --chart-5: hsl(32 95% 44%);
-    --radius: 0.5rem;
-    --sidebar-background: hsl(0 0% 98%);
-    --sidebar-foreground: hsl(240 6% 24%);
-    --sidebar-primary: hsl(240 6% 10%);
+    --success: hsl(134 52% 34%);
+    --success-foreground: hsl(0 0% 100%);
+    --warning: hsl(35 88% 44%);
+
+    /* Estructura */
+    --border: hsl(240 6% 87%);
+    --input: hsl(240 6% 85%);
+    --ring: hsl(240 5% 50%);
+
+    /*
+      Gráficas: rampa monócroma ordenada por luminancia. El panel traza
+      una sola serie, así que el gris no solo es coherente con la marca:
+     codifica la intensidad sin competir con el resto de la pantalla.
+    */
+    --chart-1: hsl(240 6% 32%);
+    --chart-2: hsl(240 5% 50%);
+    --chart-3: hsl(240 4% 66%);
+    --chart-4: hsl(240 3% 79%);
+    --chart-5: hsl(240 6% 20%);
+
+    /* Forma */
+    --radius: 0.875rem;
+
+    /* Sidebar */
+    --sidebar-background: hsl(240 6% 95%);
+    --sidebar-foreground: hsl(240 6% 18%);
+    --sidebar-primary: hsl(240 5% 43%);
     --sidebar-primary-foreground: hsl(0 0% 100%);
-    --sidebar-accent: hsl(240 5% 94%);
-    --sidebar-accent-foreground: hsl(240 6% 24%);
-    --sidebar-border: hsl(240 6% 90%);
-    --sidebar-ring: hsl(239 84% 64%);
-    --sidebar: hsl(0 0% 98%);
+    --sidebar-accent: hsl(240 6% 12% / 0.07);
+    --sidebar-accent-foreground: hsl(240 6% 12%);
+    --sidebar-border: hsl(240 6% 87%);
+    --sidebar-ring: hsl(240 5% 50%);
+    --sidebar: hsl(240 6% 95%);
 }
 
 .dark {
-    --background: hsl(240 6% 4%);
-    --foreground: hsl(0 0% 98%);
-    --card: hsl(240 4% 8%);
-    --card-foreground: hsl(0 0% 98%);
-    --popover: hsl(240 4% 8%);
-    --popover-foreground: hsl(0 0% 98%);
-    --primary: hsl(239 84% 66%);
-    --primary-foreground: hsl(0 0% 100%);
-    --secondary: hsl(240 4% 14%);
-    --secondary-foreground: hsl(0 0% 98%);
-    --muted: hsl(240 4% 12%);
+    /* Superficies: negro profundo, no gris. Apple evita grises planos en dark. */
+    --background: hsl(240 5% 5%);
+    --foreground: hsl(240 6% 96%);
+    --card: hsl(240 4% 9%);
+    --card-foreground: hsl(240 6% 96%);
+    --popover: hsl(240 4% 9%);
+    --popover-foreground: hsl(240 6% 96%);
+
+    /*
+      En dark el primario se invierte: plata clara con tinta oscura encima.
+      Un botón plateado sobre fondo casi negro es el gesto de metal que
+      Apple usa en sus controles, y mantiene el contraste en 12:1.
+    */
+    --primary: hsl(240 6% 78%); /* #D1D1D6 plata clara */
+    --primary-foreground: hsl(240 6% 8%);
+
+    --secondary: hsl(240 4% 15%);
+    --secondary-foreground: hsl(240 6% 96%);
+    --muted: hsl(240 4% 14%);
     --muted-foreground: hsl(240 5% 64%);
-    --accent: hsl(240 4% 14%);
-    --accent-foreground: hsl(0 0% 98%);
-    --destructive: hsl(0 62% 55%);
+    --accent: hsl(240 4% 16%);
+    --accent-foreground: hsl(240 6% 96%);
+
+    --destructive: hsl(3 72% 56%);
     --destructive-foreground: hsl(0 0% 100%);
-    --border: hsl(240 4% 16%);
-    --input: hsl(240 4% 18%);
-    --ring: hsl(239 84% 70%);
-    --chart-1: hsl(239 84% 66%);
-    --chart-2: hsl(262 83% 66%);
-    --chart-3: hsl(199 89% 54%);
-    --chart-4: hsl(160 84% 48%);
-    --chart-5: hsl(32 95% 52%);
-    --sidebar-background: hsl(240 6% 6%);
-    --sidebar-foreground: hsl(0 0% 92%);
-    --sidebar-primary: hsl(0 0% 92%);
-    --sidebar-primary-foreground: hsl(240 6% 6%);
-    --sidebar-accent: hsl(240 4% 14%);
-    --sidebar-accent-foreground: hsl(0 0% 92%);
-    --sidebar-border: hsl(240 4% 16%);
-    --sidebar-ring: hsl(239 84% 70%);
-    --sidebar: hsl(240 6% 6%);
+    --success: hsl(134 44% 52%);
+    --success-foreground: hsl(240 6% 8%);
+    --warning: hsl(35 88% 58%);
+
+    --border: hsl(240 4% 17%);
+    --input: hsl(240 4% 20%);
+    --ring: hsl(240 6% 70%);
+
+    /* La rampa se invierte: en dark lo claro es lo que destaca. */
+    --chart-1: hsl(240 6% 84%);
+    --chart-2: hsl(240 5% 66%);
+    --chart-3: hsl(240 4% 50%);
+    --chart-4: hsl(240 3% 38%);
+    --chart-5: hsl(240 6% 90%);
+
+    --sidebar-background: hsl(240 5% 7%);
+    --sidebar-foreground: hsl(240 5% 90%);
+    --sidebar-primary: hsl(240 6% 78%);
+    --sidebar-primary-foreground: hsl(240 6% 8%);
+    --sidebar-accent: hsl(0 0% 100% / 0.1);
+    --sidebar-accent-foreground: hsl(0 0% 100%);
+    --sidebar-border: hsl(240 4% 15%);
+    --sidebar-ring: hsl(240 6% 70%);
+    --sidebar: hsl(240 5% 7%);
 }
 
 @layer base {
@@ -192,6 +275,8 @@
 
     html {
         scroll-behavior: smooth;
+        /* Compensa el header fijo en los landings con anclas */
+        scroll-padding-top: 5rem;
     }
 
     body {
@@ -201,6 +286,18 @@
         font-feature-settings:
             'cv11',
             'ss01';
+        /* Apple limita el ancho de línea en párrafos largos para
+            mantener una medida de lectura cómoda (~75 caracteres). */
+        text-wrap: pretty;
+    }
+
+    h1,
+    h2,
+    h3 {
+        /* Los títulos de Apple son ajustados: tracking negativo
+            compensando el peso alto de la grotesque. */
+        letter-spacing: -0.022em;
+        text-wrap: balance;
     }
 
     ::selection {
@@ -218,4 +315,265 @@
             scroll-behavior: auto !important;
         }
     }
+}
+
+/*
+  ============================================================================
+  Utilidades de superficie estilo Apple
+  ============================================================================
+  Estas clases encapsulan los patrones visuales que se repiten en landings
+  y app shell. Centralizarlas evita re-declarar cadenas de 6+ utilities
+  en cada template y garantiza consistencia.
+*/
+
+/*
+  Auroras de fondo: manchas de luz muy difusas detrás del contenido.
+  Son el sustituto de las "blob" de neón; dan profundidad sin ensuciar.
+  Al ser monocroma, la profundidad viene del contraste de valor, no del
+  tono: una sombra cálida y otra fría, como el filo de una pieza metálica.
+*/
+@utility bg-aurora {
+    background-image:
+        radial-gradient(
+            ellipse 80% 50% at 50% -20%,
+            hsl(240 6% 40% / 0.09),
+            transparent 70%
+        ),
+        radial-gradient(
+            ellipse 60% 40% at 85% 10%,
+            hsl(240 10% 60% / 0.07),
+            transparent 70%
+        );
+}
+
+@utility bg-aurora-strong {
+    background-image:
+        radial-gradient(
+            ellipse 70% 45% at 20% 0%,
+            hsl(240 6% 35% / 0.16),
+            transparent 70%
+        ),
+        radial-gradient(
+            ellipse 60% 45% at 90% 20%,
+            hsl(240 8% 55% / 0.12),
+            transparent 70%
+        );
+}
+
+/* En dark la aurora tiene que ser luz, no tinta. */
+.dark .bg-aurora {
+    background-image:
+        radial-gradient(
+            ellipse 80% 50% at 50% -20%,
+            hsl(0 0% 100% / 0.09),
+            transparent 70%
+        ),
+        radial-gradient(
+            ellipse 60% 40% at 85% 10%,
+            hsl(0 0% 100% / 0.05),
+            transparent 70%
+        );
+}
+
+.dark .bg-aurora-strong {
+    background-image:
+        radial-gradient(
+            ellipse 70% 45% at 20% 0%,
+            hsl(0 0% 100% / 0.13),
+            transparent 70%
+        ),
+        radial-gradient(
+            ellipse 60% 45% at 90% 20%,
+            hsl(0 0% 100% / 0.07),
+            transparent 70%
+        );
+}
+
+/* Vidrio de Apple: translúcido + saturación para compensar el fondo. */
+@utility glass {
+    background-color: hsl(0 0% 100% / 0.72);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+@utility glass-strong {
+    background-color: hsl(0 0% 100% / 0.86);
+    backdrop-filter: saturate(180%) blur(28px);
+    -webkit-backdrop-filter: saturate(180%) blur(28px);
+}
+
+.dark .glass {
+    background-color: hsl(240 5% 5% / 0.68);
+}
+
+.dark .glass-strong {
+    background-color: hsl(240 5% 5% / 0.84);
+}
+
+/* Hairline separator de 0.5px: más fino que un px real, se ve nítido
+   en pantallas retina y no engorda la interfaz. */
+@utility hairline-b {
+    border-bottom-width: 1px;
+    border-bottom-color: hsl(240 6% 10% / 0.08);
+}
+
+.dark .hairline-b {
+    border-bottom-color: hsl(0 0% 100% / 0.1);
+}
+
+@utility hairline-t {
+    border-top-width: 1px;
+    border-top-color: hsl(240 6% 10% / 0.08);
+}
+
+.dark .hairline-t {
+    border-top-color: hsl(0 0% 100% / 0.1);
+}
+
+/* Etiqueta pequeña sobre línea, usada en eyebrows y captions de sección. */
+@utility eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-muted-foreground);
+}
+
+/* Elevación al hover para tarjetas: Apple no usa sombras duras,
+   usa un desplazamiento mínimo con sombra difusa. */
+@utility lift {
+    transition:
+        transform 0.4s var(--ease-out-quint),
+        box-shadow 0.4s var(--ease-out-quint),
+        border-color 0.4s var(--ease-out-quint);
+}
+
+@utility lift-hover {
+    transform: translateY(-2px);
+    box-shadow:
+        0 1px 2px rgb(0 0 0 / 0.03),
+        0 12px 28px -14px rgb(0 0 0 / 0.14);
+}
+
+/* Aparición escalonada al hacer scroll. Usa --stagger-index
+   para que cada hijo se anime con un retraso distinto.
+
+   Solo se oculta cuando hay JavaScript: la clase `js` la añade app.ts al
+   arrancar. Sin ella el contenido sería invisible por un `opacity: 0`
+   que nadie revierte si el bundle falla al cargar o se navega sin JS. */
+@utility reveal {
+    transition:
+        opacity 0.7s var(--ease-out-quint),
+        transform 0.7s var(--ease-out-quint);
+    transition-delay: calc(var(--stagger-index, 0) * 60ms);
+}
+
+.js .reveal:not(.reveal-visible) {
+    opacity: 0;
+    transform: translateY(16px);
+}
+
+@utility reveal-visible {
+    opacity: 1;
+    transform: none;
+}
+
+/* Acordeón de detalle: oculta contenido sin romper el reflow. */
+@utility overflow-fade {
+    mask-image: linear-gradient(
+        to bottom,
+        black 55%,
+        transparent 100%
+    );
+}
+
+/*
+  ============================================================================
+  Superficie cromo — el acabado translúcido de la tarjeta de referencia
+  ============================================================================
+  No es "un gris". Es grafito translúcido con un brillo diagonal que va de
+  la esquina superior izquierda a la inferior derecha, como el reflejo que
+  cruza una hoja de metal pulido. La luz vive en la diagonal, nunca como un
+  realce uniforme, que es lo que delata un gris plano.
+
+  Capas, de atrás hacia adelante:
+    1. Base grafito con alfa, para que se vea el fondo a través (glass).
+    2. Brillo diagonal: luz arriba-izquierda, sombra abajo-derecha.
+    3. Filo interior en el borde, que separa la tarjeta del fondo.
+
+  La opacidad de la base es alta (0.82) a propósito: con un alfa bajo, una
+  tarjeta oscura sobre un landing claro se ve lavada y su texto pierde
+  contraste. El alfa deja ver el fondo en los bordes, que es donde se
+  percibe el vidrio, sin sacrificar legibilidad en el centro.
+*/
+@utility glass-chrome {
+    position: relative;
+    background-color: hsl(240 6% 11% / 0.82);
+    background-image: linear-gradient(
+        135deg,
+        hsl(0 0% 100% / 0.13) 0%,
+        hsl(0 0% 100% / 0.05) 28%,
+        hsl(0 0% 100% / 0) 55%,
+        hsl(240 6% 4% / 0.28) 100%
+    );
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    box-shadow:
+        /* Filo interior: luz en el borde superior-izquierdo, que es donde
+           entra la luz sobre una superficie pulida. */
+        inset 0 1px 0 hsl(0 0% 100% / 0.16),
+        inset 1px 0 0 hsl(0 0% 100% / 0.08),
+        inset 0 -1px 0 hsl(0 0% 100% / 0.05),
+        /* Sombra externa difusa: separa del fondo sin aro duro. */
+        0 1px 2px hsl(240 6% 4% / 0.14),
+        0 18px 40px -22px hsl(240 6% 4% / 0.5);
+}
+
+/* Filo exterior hairline: 1px de blanco muy tenue. Sin él la tarjeta
+   se funde con el fondo claro del landing. */
+@utility chrome-edge {
+    border: 1px solid hsl(0 0% 100% / 0.1);
+}
+
+/* Filo interior de las filas: mucho más tenue que el borde exterior.
+   La referencia separa con líneas casi imperceptibles.
+
+   Se declara por prop lado a lado con `transparent` y no solo el color
+   para que el ancho de borde sea el mismo en todas las filas: si el ancho
+   varies, el texto baila horizontalmente al pasar el cursor. */
+@utility chrome-divider {
+    border-bottom: 1px solid hsl(0 0% 100% / 0.07);
+}
+
+/*
+  Metal: sheen vertical + filo superior. Un gris plano se ve como un
+  rectángulo; un gris con un gradiente de 3 paradas se ve como metal
+  mecanizado, que es justo lo que hace el logo. Se superpone a `bg-primary`
+  para no duplicar el color base.
+*/
+@utility metal-surface {
+    background-image: linear-gradient(
+        180deg,
+        hsl(0 0% 100% / 0.3) 0%,
+        hsl(0 0% 100% / 0.06) 38%,
+        hsl(0 0% 100% / 0) 38%,
+        hsl(240 6% 8% / 0.16) 100%
+    );
+    box-shadow:
+        inset 0 1px 0 hsl(0 0% 100% / 0.45),
+        inset 0 -1px 0 hsl(240 6% 8% / 0.12);
+}
+
+/* En dark el brillo va en la parte baja: la luz viene de arriba pero el
+   control es claro, así que el filo se invierte. */
+.dark .metal-surface {
+    background-image: linear-gradient(
+        180deg,
+        hsl(0 0% 100% / 0.1) 0%,
+        hsl(0 0% 100% / 0) 45%,
+        hsl(240 6% 8% / 0.14) 100%
+    );
+    box-shadow:
+        inset 0 1px 0 hsl(0 0% 100% / 0.55),
+        inset 0 -1px 0 hsl(0 0% 100% / 0.12);
 }

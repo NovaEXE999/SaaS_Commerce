@@ -80,12 +80,30 @@ class DashboardController extends Controller
             $lowStockCount = 0;
 
             if ($business->type === 'barberia') {
+                /*
+                 * Eloquent Collections no implementan JsonSerializable, así
+                 * que al serializar el payload de Inertia se convertían en
+                 * `Illuminate\Database\Eloquent\Collection` y llegaban al
+                 * cliente como __PHP_Incomplete_Class sin datos. El panel
+                 * mostraba "Invalid Date" y el nombre del barbero vacío.
+                 *
+                 * toArray() fuerza un array plano y el JSON sale con la
+                 * forma que el frontend espera.
+                 */
                 $upcomingAppointments = Appointment::with(['customer:id,name', 'user:id,name'])
                     ->where('business_id', $businessId)
                     ->whereIn('status', ['agendada', 'adelantada'])
                     ->orderBy('start_time', 'asc')
                     ->limit(4)
-                    ->get();
+                    ->get()
+                    ->map(fn (Appointment $appointment) => [
+                        'id' => $appointment->id,
+                        'start_time' => $appointment->start_time?->toIso8601String(),
+                        'status' => $appointment->status,
+                        'customer' => ['name' => $appointment->customer?->name],
+                        'user' => ['name' => $appointment->user?->name],
+                    ])
+                    ->all();
             } else {
                 // Tienda / Papelería: Alertas de stock mínimo configurables
                 // Productos cuyo stock está en o por debajo de su umbral min_stock configurado,
@@ -101,11 +119,14 @@ class DashboardController extends Controller
                         });
                     });
 
+                // toArray() por la misma razón que las citas: una
+                // Collection cruda llega al cliente como __PHP_Incomplete_Class.
                 $lowStockProducts = (clone $lowStockQuery)
-                    ->select('id', 'name', 'stock', 'min_stock')
+                    ->select('id', 'name', 'stock', 'min_stock', 'price')
                     ->orderBy('stock', 'asc')
                     ->limit(5)
-                    ->get();
+                    ->get()
+                    ->toArray();
 
                 $lowStockCount = (clone $lowStockQuery)->count();
             }

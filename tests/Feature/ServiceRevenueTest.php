@@ -3,6 +3,7 @@
 use App\Models\Appointment;
 use App\Models\Business;
 use App\Models\Customer;
+use App\Models\Sale;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
@@ -159,6 +160,36 @@ test('completing an appointment requires a payment method', function () {
     expect($appointment->fresh()->status)->toBe('agendada');
 });
 
+test('a completed appointment cannot be cancelled after its sale is recorded', function () {
+    $business = Business::factory()->create(['type' => 'barberia']);
+    $barber = User::factory()->create(['business_id' => $business->id]);
+    $customer = Customer::create(['business_id' => $business->id, 'name' => 'Venta conciliada']);
+    $appointment = Appointment::create([
+        'business_id' => $business->id,
+        'customer_id' => $customer->id,
+        'user_id' => $barber->id,
+        'price' => 25000,
+        'start_time' => now()->subHour(),
+        'status' => 'completada',
+    ]);
+    Sale::create([
+        'business_id' => $business->id,
+        'user_id' => $barber->id,
+        'appointment_id' => $appointment->id,
+        'total_amount' => 25000,
+        'payment_method' => 'efectivo',
+    ]);
+
+    $response = $this->actingAs($barber)->put(route('appointments.status', $appointment), [
+        'status' => 'cancelada',
+        'justification' => 'Cambio solicitado',
+    ]);
+
+    $response->assertSessionHasErrors('status');
+    expect($appointment->fresh()->status)->toBe('completada');
+    $this->assertDatabaseHas('sales', ['appointment_id' => $appointment->id, 'total_amount' => 25000]);
+});
+
 test('completing a priceless appointment records no sale', function () {
     $business = Business::factory()->create(['type' => 'barberia']);
     $barber = User::factory()->create(['business_id' => $business->id]);
@@ -228,7 +259,9 @@ test('public booking with a service snapshots its price', function () {
         'customer_phone' => '3008889900',
         'user_id' => $barber->id,
         'service_id' => $service->id,
-        'start_time' => now()->addDays(1)->toDateTimeString(),
+        // La reserva pública revalida disponibilidad, así que la hora debe
+        // caer dentro de la jornada por defecto (09:00–19:00).
+        'start_time' => now()->addDay()->setTime(14, 0)->toDateTimeString(),
     ]);
 
     $response->assertRedirect();

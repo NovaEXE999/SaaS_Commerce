@@ -12,7 +12,8 @@ import {
     Tv,
     Users,
     Receipt,
-    Scissors
+    Scissors,
+    BarChart3
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
@@ -131,6 +132,14 @@ const mainNavItems = computed<NavItem[]>(() => {
             }
         );
     }
+
+    // Reportes con exportaciones CSV y facturas PDF. Va para todos los
+    // roles: un empleado también necesita ver los ingresos que genera.
+    items.push({
+        title: 'Reportes',
+        href: '/reports',
+        icon: BarChart3,
+    });
 
     return items;
 });

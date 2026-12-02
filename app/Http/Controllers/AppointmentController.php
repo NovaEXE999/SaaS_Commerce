@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class AppointmentController extends Controller
@@ -73,14 +74,14 @@ class AppointmentController extends Controller
      */
     public function store(Request $request)
     {
+        $businessId = $request->user()->business_id;
+
         $validated = $request->validate([
-            'customer_id' => 'required|exists:customers,id',
-            'user_id' => 'required|exists:users,id', // El barbero asignado
+            'customer_id' => ['required', Rule::exists('customers', 'id')->where('business_id', $businessId)],
+            'user_id' => ['required', Rule::exists('users', 'id')->where('business_id', $businessId)],
             'service_id' => 'required|exists:services,id',
             'start_time' => 'required|date',
         ]);
-
-        $businessId = $request->user()->business_id;
 
         // El servicio debe pertenecer al negocio (el precio se congela en la cita)
         $service = Service::where('business_id', $businessId)
@@ -127,6 +128,12 @@ class AppointmentController extends Controller
     {
         if ($appointment->business_id !== $request->user()->business_id) {
             abort(403);
+        }
+
+        if (in_array($appointment->status, ['cancelada', 'completada'], true)) {
+            return back()->withErrors([
+                'status' => 'La cita ya está cerrada y no puede cambiarse sin un flujo de reapertura o devolución.',
+            ]);
         }
 
         $validated = $request->validate([

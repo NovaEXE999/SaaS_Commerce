@@ -13,7 +13,15 @@ class Business extends Model
     protected $fillable = [
         'name',
         'type',
+        'settings',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'settings' => 'array',
+        ];
+    }
 
     public function users(): HasMany
     {

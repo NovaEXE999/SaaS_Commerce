@@ -21,7 +21,12 @@ test('sales create page renders with available products and customers', function
     $response = $this->actingAs($user)->get(route('sales.create'));
 
     $response->assertOk();
-    $response->assertSee('Bolígrafo Azul');
+    $response->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Sales/Create')
+        ->has('products', 1)
+        ->where('products.0.id', $product->id)
+        ->where('products.0.name', 'Bolígrafo Azul')
+    );
 });
 
 test('sales index lists sales belonging to the current business', function () {

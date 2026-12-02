@@ -57,6 +57,33 @@ test('appointment creation stores appointment and dispatches webhook and event',
     Queue::assertPushed(SendN8nWebhook::class);
 });
 
+test('appointment creation rejects customer and barber from another business', function () {
+    $business = Business::factory()->create(['type' => 'barberia']);
+    $otherBusiness = Business::factory()->create(['type' => 'barberia']);
+    $user = User::factory()->create(['business_id' => $business->id]);
+    $otherBarber = User::factory()->create(['business_id' => $otherBusiness->id]);
+    $otherCustomer = Customer::create([
+        'business_id' => $otherBusiness->id,
+        'name' => 'Cliente de otro negocio',
+        'phone' => '3005550101',
+    ]);
+    $service = Service::create([
+        'business_id' => $business->id,
+        'name' => 'Corte',
+        'price' => 25000.00,
+    ]);
+
+    $response = $this->actingAs($user)->post(route('appointments.store'), [
+        'customer_id' => $otherCustomer->id,
+        'user_id' => $otherBarber->id,
+        'service_id' => $service->id,
+        'start_time' => now()->addHours(2)->toDateTimeString(),
+    ]);
+
+    $response->assertSessionHasErrors(['customer_id', 'user_id']);
+    $this->assertDatabaseCount('appointments', 0);
+});
+
 test('cancelling an appointment requires justification for audit', function () {
     Event::fake();
     Queue::fake();

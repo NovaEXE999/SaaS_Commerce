@@ -16,12 +16,14 @@ class Service extends Model
         'name',
         'description',
         'price',
+        'duration_minutes',
     ];
 
     protected function casts(): array
     {
         return [
             'price' => 'decimal:2',
+            'duration_minutes' => 'integer',
         ];
     }
 

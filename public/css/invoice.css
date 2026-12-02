@@ -1,0 +1,199 @@
+/*
+  Vista imprimible del comprobante.
+
+  El objetivo es que lo que se ve en pantalla sea exactamente lo que sale
+  impreso, así que aquí se usa CSS plano en lugar de las utilidades de
+  Tailwind: en @media print, las clases compuestas que dependen de variables
+  CSS no siempre sobreviven al motor de impresión del navegador.
+*/
+
+:root {
+    --ink: #1C1C1E;
+    --ink-muted: #6E6E73;
+    --line: #E2E2E6;
+    --surface: #F5F5F7;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #EDEDF0;
+    color: var(--ink);
+    font-family:
+        -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Segoe UI',
+        system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Barra de herramientas: solo en pantalla, nunca en el papel */
+.invoice-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--line);
+}
+
+.invoice-sheet {
+    max-width: 760px;
+    margin: 24px auto;
+    padding: 40px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.04),
+        0 18px 40px -22px rgba(0, 0, 0, 0.28);
+}
+
+.invoice-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 28px;
+}
+
+.invoice-brand {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.invoice-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.invoice-muted {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.invoice-label {
+    margin: 0 0 6px;
+    color: var(--ink-muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.invoice-parties {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.invoice-party {
+    flex: 1 1 240px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.invoice-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+.invoice-table th {
+    padding: 8px 10px;
+    background: #F2F2F7;
+    border-bottom: 1px solid #D1D1D6;
+    color: #3A3A3C;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.invoice-table td {
+    padding: 10px;
+    border-bottom: 1px solid #EBEBF0;
+    vertical-align: top;
+}
+
+.invoice-totals {
+    max-width: 300px;
+    margin-left: auto;
+    font-size: 13px;
+}
+
+.invoice-foot {
+    margin-top: 28px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.text-right {
+    text-align: right;
+}
+
+.font-medium {
+    font-weight: 500;
+}
+
+.font-semibold {
+    font-weight: 600;
+}
+
+.text-xs {
+    font-size: 11px;
+}
+
+.w-12 {
+    width: 48px;
+}
+
+@media print {
+    /* El fondo gris de página y la barra de herramientas estorban en papel:
+       consumen tinta y hacen que el motor ignore los márgenes. */
+    body {
+        background: #FFFFFF;
+    }
+
+    .invoice-toolbar {
+        display: none !important;
+    }
+
+    .invoice-sheet {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        border-radius: 0;
+    }
+
+    @page {
+        margin: 16mm 14mm;
+    }
+}

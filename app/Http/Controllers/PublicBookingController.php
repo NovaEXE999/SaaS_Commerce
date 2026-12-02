@@ -10,6 +10,10 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\BookingAvailability;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -64,15 +68,83 @@ class PublicBookingController extends Controller
      */
     private function barbershopLanding(Business $business): Response
     {
-        $barbers = User::where('business_id', $business->id)->get(['id', 'name']);
+        $barbers = User::where('business_id', $business->id)->orderBy('name')->get(['id', 'name']);
         $services = Service::where('business_id', $business->id)
             ->orderBy('name')
-            ->get(['id', 'name', 'description', 'price']);
+            ->get(['id', 'name', 'description', 'price', 'duration_minutes']);
+
+        $availability = app(BookingAvailability::class);
+        $professionalIds = $barbers->pluck('id')->all();
+
+        // Días que aceptan reserva. Los cupos por profesional se piden
+        // después, cuando el cliente elige a quién, para no traer de más.
+        $timezone = $availability->timezoneFor($business);
+
+        $days = collect($availability->bookableDays($business, $professionalIds))
+            ->map(fn (CarbonInterface $day) => [
+                'value' => $day->toDateString(),
+                'label' => $day->translatedFormat('D d'),
+                'long' => $day->translatedFormat('l d \d\e F'),
+                'is_today' => $day->isToday(),
+            ])
+            ->values()
+            ->all();
 
         return Inertia::render('Welcome', [
             'barbershop' => $business,
             'barbers' => $barbers,
             'services' => $services,
+            'bookableDays' => $days,
+            // El cliente necesita la zona para mostrar la hora como la
+            // entiende el negocio, no como la del servidor.
+            'timezone' => $timezone,
+        ]);
+    }
+
+    /**
+     * Cupos libres de un profesional para la fecha elegida.
+     *
+     * Responde JSON (no es una visita Inertia) porque el selector de
+     * horarios lo consulta mientras el cliente navega el asistente de
+     * reserva, sin recargar la página.
+     */
+    public function availability(Request $request, BookingAvailability $availability): JsonResponse
+    {
+        $validated = $request->validate([
+            'business_id' => ['required', 'exists:businesses,id'],
+            'user_id' => ['required', 'exists:users,id'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'service_id' => ['nullable', 'exists:services,id'],
+        ]);
+
+        $business = Business::findOrFail($validated['business_id']);
+
+        // El profesional debe pertenecer al negocio: sin esto se podrían
+        // leer los cupos de otro tenant por el id.
+        $professionalBelongs = User::whereKey($validated['user_id'])
+            ->where('business_id', $business->id)
+            ->exists();
+
+        abort_unless($professionalBelongs, 422, 'El profesional no pertenece a este negocio.');
+
+        // El servicio también debe ser del negocio, por la misma razón.
+        $service = null;
+
+        if (! empty($validated['service_id'])) {
+            $service = Service::where('business_id', $business->id)
+                ->findOrFail($validated['service_id']);
+        }
+
+        $slots = $availability->slotsFor(
+            $business,
+            (int) $validated['user_id'],
+            CarbonImmutable::parse($validated['date']),
+            $service,
+        );
+
+        return response()->json([
+            'slots' => $slots,
+            'timezone' => $availability->timezoneFor($business),
         ]);
     }
 
@@ -100,7 +172,7 @@ class PublicBookingController extends Controller
     /**
      * Agendar cita desde la página pública para clientes sin necesidad de registro previo.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, BookingAvailability $availability): RedirectResponse
     {
         $validated = $request->validate([
             'business_id' => ['required', 'exists:businesses,id'],
@@ -111,10 +183,55 @@ class PublicBookingController extends Controller
             'start_time' => ['required', 'date', 'after:now'],
         ]);
 
+        $business = Business::findOrFail($validated['business_id']);
+
+        // El cliente, el profesional y el servicio deben pertenecer al
+        // negocio del formulario. Sin esto se podría agendar en el
+        // catálogo de otro tenant, ya que el id lo controla el cliente.
+        $professionalBelongs = User::whereKey($validated['user_id'])
+            ->where('business_id', $business->id)
+            ->exists();
+
+        if (! $professionalBelongs) {
+            return back()
+                ->withInput()
+                ->withErrors(['user_id' => 'El profesional seleccionado no está disponible.']);
+        }
+
+        $service = null;
+        $price = 0;
+
+        if (! empty($validated['service_id'])) {
+            $service = Service::where('business_id', $business->id)
+                ->find($validated['service_id']);
+
+            if (! $service) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['service_id' => 'El servicio seleccionado no está disponible.']);
+            }
+
+            $price = $service->price;
+        }
+
+        // El selector de horarios del cliente es una ayuda, no una
+        // garantía: se revalida que el cupo siga libre en el servidor.
+        $requestedStart = CarbonImmutable::parse($validated['start_time']);
+        $slots = $availability->slotsFor($business, (int) $validated['user_id'], $requestedStart, $service);
+        $stillAvailable = collect($slots)->contains(
+            fn (array $slot) => CarbonImmutable::parse($slot['value'])->equalTo($requestedStart),
+        );
+
+        if (! $stillAvailable) {
+            return back()
+                ->withInput()
+                ->withErrors(['start_time' => 'Ese horario acaba de ocuparse. Elige otro disponible.']);
+        }
+
         // 1. Obtener o crear el cliente automáticamente por su número de teléfono
         $customer = Customer::firstOrCreate(
             [
-                'business_id' => $validated['business_id'],
+                'business_id' => $business->id,
                 'phone' => $validated['customer_phone'],
             ],
             [
@@ -123,23 +240,14 @@ class PublicBookingController extends Controller
             ]
         );
 
-        // 1b. Servicio elegido (opcional) con su precio congelado en la cita
-        $service = null;
-        $price = 0;
-        if (! empty($validated['service_id'])) {
-            $service = Service::where('business_id', $validated['business_id'])
-                ->findOrFail($validated['service_id']);
-            $price = $service->price;
-        }
-
-        // 2. Crear la cita
+        // 2. Crear la cita con el precio congelado del servicio elegido.
         $appointment = Appointment::create([
-            'business_id' => $validated['business_id'],
+            'business_id' => $business->id,
             'customer_id' => $customer->id,
             'user_id' => $validated['user_id'],
             'service_id' => $service?->id,
             'price' => $price,
-            'start_time' => $validated['start_time'],
+            'start_time' => $requestedStart,
             'status' => 'agendada',
             'client_approved' => true,
         ]);

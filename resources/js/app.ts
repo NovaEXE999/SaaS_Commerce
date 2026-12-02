@@ -40,9 +40,16 @@ void createInertiaApp({
         });
     },
     progress: {
-        color: '#4B5563',
+        // Grafito para que la barra de carga no introduzca un color
+        // distinto al de la paleta.
+        color: '#6E6E73',
     },
 });
+
+// Marca el documento comoJavascript activo. Las animaciones `reveal`
+// empiezan ocultas en CSS, así que sin esta clase el contenido sería
+// invisible para quien navega sin JS o si el bundle falla al cargar.
+document.documentElement.classList.add('js');
 
 // This will set light / dark mode on page load...
 initializeTheme();

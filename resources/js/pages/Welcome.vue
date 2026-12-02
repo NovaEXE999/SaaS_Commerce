@@ -1,60 +1,63 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { dashboard, login, register } from '@/routes';
+import { Head, useHttp, useForm } from '@inertiajs/vue3';
+import { computed, nextTick, ref, watch } from 'vue';
 import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import {
-    Scissors,
-    Calendar,
+    ArrowLeft,
+    BellRing,
+    Check,
+    CheckCircle,
     Clock,
     Phone,
-    User,
-    CheckCircle,
-    Tv,
+    Scissors,
+    ShieldCheck,
     Sparkles,
-    Shield,
-    Star
+    User,
 } from '@lucide/vue';
+import MarketingFooter from '@/components/marketing/MarketingFooter.vue';
+import MarketingHeader from '@/components/marketing/MarketingHeader.vue';
+import SectionHeading from '@/components/marketing/SectionHeading.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useReveal } from '@/composables/useReveal';
 
 const props = defineProps<{
-    barbershop?: {
+    barbershop: {
         id: number;
         name: string;
         type: string;
-    } | null;
-    barbers?: Array<{
-        id: number;
-        name: string;
-    }>;
-    services?: Array<{
+    };
+    barbers: Array<{ id: number; name: string }>;
+    services: Array<{
         id: number;
         name: string;
         description: string | null;
         price: string;
+        duration_minutes: number | null;
     }>;
+    bookableDays: Array<{
+        value: string;
+        label: string;
+        long: string;
+        is_today: boolean;
+    }>;
+    timezone: string;
 }>();
+
+const navLinks = [
+    { label: 'Servicios', href: '#servicios' },
+    { label: 'Reservar', href: '#reservar' },
+    { label: 'Cómo funciona', href: '#como-funciona' },
+];
 
 const bookingSuccess = ref(false);
 
+// Paso actual del asistente: 1 servicio · 2 profesional · 3 horario · 4 datos.
+const step = ref(1);
+
 const form = useForm({
-    business_id: props.barbershop?.id ?? 1,
+    business_id: props.barbershop.id,
     customer_name: '',
     customer_phone: '',
     user_id: '',
@@ -62,315 +65,856 @@ const form = useForm({
     start_time: '',
 });
 
-const submitBooking = () => {
-    form.post('/public-booking', {
-        preserveScroll: true,
-        onSuccess: () => {
-            bookingSuccess.value = true;
-            form.reset('customer_name', 'customer_phone', 'user_id', 'service_id', 'start_time');
-            setTimeout(() => {
-                bookingSuccess.value = false;
-            }, 6000);
-        },
-    });
-};
+const selectedService = computed(() =>
+    props.services.find((service) => String(service.id) === form.service_id),
+);
+
+const selectedBarber = computed(() =>
+    props.barbers.find((barber) => String(barber.id) === form.user_id),
+);
+
+const selectedDay = computed(() =>
+    props.bookableDays.find((day) => day.value === selectedDate.value),
+);
 
 const formatPrice = (value: string | number) => {
     const amount = typeof value === 'number' ? value : parseFloat(value ?? 0);
     return isNaN(amount) ? '$0' : `$${amount.toLocaleString('es-CO')}`;
 };
 
-const defaultServices = [
-    {
-        name: 'Corte Clásico & Degradado',
-        price: '$25.000',
-        duration: '40 min',
-        description: 'Corte personalizado con tijera o máquina, lavado y acabado con productos premium.',
-    },
-    {
-        name: 'Perfilado & Ritual de Barba',
-        price: '$18.000',
-        duration: '30 min',
-        description: 'Toalla caliente, aceites esenciales, perfilado navaja libre y bálsamo hidratante.',
-    },
-    {
-        name: 'Combo Completo Imperial',
-        price: '$38.000',
-        duration: '60 min',
-        description: 'Corte de cabello completo + cuidado de barba + exfoliación facial relajante.',
-    },
-];
+const formatDuration = (minutes: number | null) =>
+    minutes ? `${minutes} min` : '30 min';
 
-// Servicios reales del negocio si existen, si no los de demostración
-const services = computed(() => {
-    if (props.services && props.services.length > 0) {
-        return props.services.map(s => ({
-            id: s.id,
-            name: s.name,
-            price: formatPrice(s.price),
-            duration: null as string | null,
-            description: s.description || 'Servicio profesional de barbería.',
-        }));
-    }
-    return defaultServices.map(s => ({ id: null as number | null, ...s }));
+/*
+  Las etiquetas de hora llegan ya formateadas por el servidor con la zona
+  del negocio, así que no se reinterpretan en el cliente: hacerlo aquí
+  volvería a introducir el desfase que el backend ya resolvió.
+*/
+const selectedDate = ref(props.bookableDays[0]?.value ?? '');
+
+/**
+ * Cupos del profesional y día elegidos.
+ *
+ * `useHttp` hace la petición sin disparar una visita Inertia: el asistente
+ * pide disponibilidad al cambiar de profesional o de día y la página no se
+ * recarga ni pierde el scroll. Los datos viajan en el formulario, y la
+ * respuesta queda en `slots.response`.
+ */
+const slots = useHttp<
+    {
+        business_id: number;
+        user_id: string;
+        date: string;
+        service_id: string;
+    },
+    { slots: Array<{ value: string; label: string }> }
+>({
+    business_id: props.barbershop.id,
+    user_id: '',
+    date: selectedDate.value,
+    service_id: '',
 });
+
+const availableSlots = computed(() => slots.response?.slots ?? []);
+
+const loadSlots = () => {
+    if (!form.user_id || !selectedDate.value) {
+        return;
+    }
+
+    // Se escriben los datos en el formulario y `get()` los envía.
+    slots.user_id = form.user_id;
+    slots.date = selectedDate.value;
+    slots.service_id = form.service_id;
+
+    slots.get('/public-availability');
+};
+
+// Cambia de profesional o de día → recarga cupos y limpia la hora elegida,
+// que ya no corresponde a la nueva selección.
+watch([() => form.user_id, selectedDate], () => {
+    form.start_time = '';
+    loadSlots();
+});
+
+// Los cupos dependen de la duración del servicio: si cambia, se recalculan.
+watch(() => form.service_id, () => {
+    form.start_time = '';
+    loadSlots();
+});
+
+const canAdvance = computed(() => {
+    if (step.value === 1) {
+        return form.service_id !== '';
+    }
+
+    if (step.value === 2) {
+        return form.user_id !== '';
+    }
+
+    if (step.value === 3) {
+        return form.start_time !== '';
+    }
+
+    return form.customer_name !== '' && form.customer_phone !== '';
+});
+
+const next = () => {
+    if (!canAdvance.value) {
+        return;
+    }
+
+    step.value = Math.min(step.value + 1, 4);
+
+    // Lleva el foco al inicio del panel para que el lector de pantalla
+    // y el teclado acompañen el avance del asistente.
+    nextTick(() => {
+        document.getElementById('booking-panel')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest',
+        });
+    });
+};
+
+const back = () => {
+    step.value = Math.max(step.value - 1, 1);
+};
+
+const submitBooking = () => {
+    form.post('/public-booking', {
+        preserveScroll: true,
+        onSuccess: () => {
+            bookingSuccess.value = true;
+            step.value = 1;
+            form.reset('customer_name', 'customer_phone', 'user_id', 'service_id', 'start_time');
+            setTimeout(() => {
+                bookingSuccess.value = false;
+            }, 8000);
+        },
+    });
+};
+
+const { target: servicesTarget, isVisible: servicesVisible } = useReveal();
+const { target: howTarget, isVisible: howVisible } = useReveal();
+
+const stepsSummary = computed(() => [
+    { label: 'Servicio', value: selectedService.value?.name ?? '—' },
+    { label: 'Profesional', value: selectedBarber.value?.name ?? '—' },
+    { label: 'Fecha', value: selectedDay.value?.long ?? '—' },
+    {
+        label: 'Hora',
+        // Se lee la etiqueta del cupo elegido, no el ISO: el ISO viene en
+        // UTC y convertirlo en el navegador lo correría unas horas.
+        value:
+            availableSlots.value.find(
+                (slot) => slot.value === form.start_time,
+            )?.label ?? '—',
+    },
+]);
 </script>
 
 <template>
-    <Head title="Bienvenido - Agendamiento Online" />
+    <Head :title="`Reservar en ${props.barbershop.name}`" />
 
-    <div class="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground">
-        
-        <!-- Navbar Superior -->
-        <header class="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
-            <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="h-9 w-9 rounded-lg bg-linear-to-br from-primary to-primary/85 flex items-center justify-center text-primary-foreground font-bold shadow-soft">
-                        <Scissors class="h-5 w-5" />
-                    </div>
-                    <span class="font-bold text-lg tracking-tight">
-                        {{ props.barbershop?.name ?? 'SAS Commerce Barber' }}
-                    </span>
-                    <Badge variant="secondary" class="hidden sm:inline-flex text-xs">
-                        Agendamiento Oficial
-                    </Badge>
-                </div>
+    <div class="flex min-h-screen flex-col bg-background text-foreground">
+        <MarketingHeader
+            :brand="props.barbershop.name"
+            :links="navLinks"
+            show-turnero
+        />
 
-                <div class="flex items-center gap-3">
-                    <Link href="/turnero">
-                        <Button variant="outline" size="sm" class="gap-1.5 hidden md:flex">
-                            <Tv class="h-4 w-4 text-primary" />
-                            Turnero en Vivo
-                        </Button>
-                    </Link>
+        <!-- ============================================================
+             Hero + Asistente
+             ============================================================ -->
+        <section class="relative overflow-hidden">
+            <div
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-0 -z-10 bg-aurora"
+            ></div>
 
-                    <template v-if="$page.props.auth?.user">
-                        <Link :href="dashboard.url()">
-                            <Button size="sm">Ir al Dashboard</Button>
-                        </Link>
-                    </template>
-                    <template v-else>
-                        <Link :href="login.url()">
-                            <Button variant="ghost" size="sm">Iniciar Sesión</Button>
-                        </Link>
-                        <Link :href="register.url()">
-                            <Button size="sm">Registrar Negocio</Button>
-                        </Link>
-                    </template>
-                </div>
-            </div>
-        </header>
-
-        <!-- Hero Section -->
-        <section class="relative overflow-hidden py-16 md:py-24 border-b bg-linear-to-b from-muted/40 to-background">
-            <div aria-hidden="true" class="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 h-72 w-[42rem] rounded-full bg-primary/10 blur-3xl"></div>
-            <div class="max-w-6xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-                
-                <div class="lg:col-span-7 space-y-6">
-                    <div class="flex items-center gap-3">
-                        <span class="relative flex h-2 w-2">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+            <div
+                class="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1fr_480px]"
+            >
+                <!-- Columna narrativa -->
+                <div class="flex flex-col justify-center gap-7">
+                    <div
+                        class="inline-flex w-fit items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-[13px] shadow-soft ring-1 ring-border"
+                    >
+                        <span class="relative flex size-1.5">
+                            <span
+                                class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75"
+                            ></span>
+                            <span
+                                class="relative inline-flex size-1.5 rounded-full bg-success"
+                            ></span>
                         </span>
-                        <span class="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                            Reserva en línea<span v-if="props.barbers?.length"> · {{ props.barbers.length }} {{ props.barbers.length === 1 ? 'profesional disponible' : 'profesionales disponibles' }}</span>
+                        <span class="text-muted-foreground">
+                            Agenda abierta
+                            <template v-if="props.barbers.length">
+                                · {{ props.barbers.length }}
+                                {{
+                                    props.barbers.length === 1
+                                        ? 'profesional'
+                                        : 'profesionales'
+                                }}
+                            </template>
                         </span>
                     </div>
 
-                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-                        Reserva tu corte en minutos sin esperar turno.
+                    <h1
+                        class="text-[40px] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-[56px] lg:text-[64px]"
+                    >
+                        Reserva tu turno
+                        <span class="block text-muted-foreground">
+                            sin hacer fila.
+                        </span>
                     </h1>
 
-                    <p class="text-lg text-muted-foreground leading-relaxed">
-                        Elige tu barbero favorito, selecciona el horario que mejor se adapte a tu día y recibe recordatorios automáticos por WhatsApp.
+                    <p
+                        class="max-w-lg text-[17px] leading-relaxed text-muted-foreground sm:text-[21px]"
+                    >
+                        Elige tu servicio, tu profesional y el horario que mejor
+                        te venga. Te enviamos recordatorios por WhatsApp para
+                        que no se te pase.
                     </p>
 
-                    <div class="grid grid-cols-3 gap-4 pt-4 border-t">
-                        <div>
-                            <div class="text-2xl font-bold text-primary">100%</div>
-                            <div class="text-xs text-muted-foreground">Digital y Sincronizado</div>
-                        </div>
-                        <div>
-                            <div class="text-2xl font-bold text-primary">3 Avisos</div>
-                            <div class="text-xs text-muted-foreground">1 día, 1 hora y 10 min</div>
-                        </div>
-                        <div>
-                            <div class="text-2xl font-bold text-primary">Puntos</div>
-                            <div class="text-xs text-muted-foreground">Acumula con cada visita</div>
-                        </div>
-                    </div>
+                    <!-- Garantías -->
+                    <ul class="flex flex-col gap-3.5">
+                        <li
+                            v-for="(benefit, index) in [
+                                'Sin costo de reserva',
+                                'Confirmación inmediata',
+                                'Recordatorios 24 h antes',
+                                'Puedes llamar si necesitas cambiar',
+                            ]"
+                            :key="index"
+                            class="flex items-center gap-3 text-[15px]"
+                        >
+                            <span
+                                class="flex size-5 shrink-0 items-center justify-center rounded-full bg-success/12 text-success"
+                            >
+                                <Check class="size-3" :stroke-width="2.5" />
+                            </span>
+                            <span class="text-muted-foreground">
+                                {{ benefit }}
+                            </span>
+                        </li>
+                    </ul>
                 </div>
 
-                <!-- Formulario de Agendamiento Inmediato -->
-                <div class="lg:col-span-5">
-                    <Card class="shadow-xl border-primary/20 bg-card">
-                        <CardHeader>
-                            <CardTitle class="text-xl flex items-center gap-2">
-                                <Calendar class="h-5 w-5 text-primary" />
-                                Agendar Cita Online
-                            </CardTitle>
-                            <CardDescription>
-                                Completa tus datos para reservar tu turno de inmediato.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <!-- Alerta de Éxito -->
-                            <div 
-                                v-if="bookingSuccess" 
-                                class="mb-4 p-4 rounded-lg bg-green-50 border border-green-200 text-green-800 dark:bg-green-950/50 dark:border-green-800 dark:text-green-300 flex items-start gap-3"
-                            >
-                                <CheckCircle class="h-5 w-5 text-green-600 shrink-0 mt-0.5" />
-                                <div class="text-sm">
-                                    <strong class="block font-semibold">¡Cita agendada exitosamente!</strong>
-                                    Hemos guardado tu turno. El equipo te estará esperando a la hora seleccionada.
-                                </div>
+                <!-- ====================================================
+                     Asistente de reserva
+                     ==================================================== -->
+                <div
+                    id="booking-panel"
+                    class="scroll-mt-24 lg:sticky lg:top-24 lg:self-start"
+                >
+                    <div
+                        class="flex flex-col gap-6 rounded-3xl border border-border/70 bg-card p-6 shadow-float sm:p-8"
+                    >
+                        <!-- Encabezado del asistente -->
+                        <div class="flex flex-col gap-4">
+                            <div class="flex items-center justify-between">
+                                <h2
+                                    class="text-[20px] font-semibold tracking-tight"
+                                >
+                                    Reservar cita
+                                </h2>
+                                <span
+                                    class="text-[13px] tabular-nums text-muted-foreground"
+                                >
+                                    Paso {{ step }} de 4
+                                </span>
                             </div>
 
-                            <form @submit.prevent="submitBooking" class="space-y-4">
-                                <div class="space-y-2">
-                                    <Label for="customer_name" class="flex items-center gap-1.5">
-                                        <User class="h-3.5 w-3.5 text-muted-foreground" />
-                                        Tu Nombre Completo
-                                    </Label>
-                                    <Input 
-                                        id="customer_name" 
-                                        v-model="form.customer_name" 
-                                        required 
-                                        placeholder="Ej. Andrés Morales" 
+                            <!-- Progreso -->
+                            <div
+                                class="flex items-center gap-1.5"
+                                role="progressbar"
+                                :aria-valuenow="step"
+                                aria-valuemin="1"
+                                aria-valuemax="4"
+                            >
+                                <span
+                                    v-for="index in 4"
+                                    :key="index"
+                                    class="h-1 flex-1 rounded-full transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                                    :class="
+                                        index <= step
+                                            ? 'bg-primary'
+                                            : 'bg-border'
+                                    "
+                                ></span>
+                            </div>
+                        </div>
+
+                        <!-- Confirmación -->
+                        <div
+                            v-if="bookingSuccess"
+                            class="flex items-start gap-3 rounded-2xl bg-success/10 p-4 ring-1 ring-success/25"
+                        >
+                            <CheckCircle
+                                class="mt-0.5 size-5 shrink-0 text-success"
+                            />
+                            <div class="text-[14px] leading-relaxed">
+                                <p class="font-semibold">
+                                    ¡Cita confirmada!
+                                </p>
+                                <p class="text-muted-foreground">
+                                    Te enviamos los detalles y los recordatorios
+                                    por WhatsApp.
+                                </p>
+                            </div>
+                        </div>
+
+                        <form @submit.prevent="submitBooking">
+                            <!-- Paso 1: servicio -->
+                            <fieldset v-if="step === 1" class="flex flex-col gap-3">
+                                <legend class="sr-only">Elige tu servicio</legend>
+
+                                <label
+                                    v-for="service in props.services"
+                                    :key="service.id"
+                                    class="group flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                                    :class="
+                                        form.service_id === String(service.id)
+                                            ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                            : 'border-border hover:border-border hover:bg-muted/40'
+                                    "
+                                >
+                                    <input
+                                        v-model="form.service_id"
+                                        type="radio"
+                                        name="service"
+                                        :value="String(service.id)"
+                                        class="sr-only"
                                     />
-                                    <span v-if="form.errors.customer_name" class="text-xs text-red-500">{{ form.errors.customer_name }}</span>
+                                    <span
+                                        class="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors"
+                                        :class="
+                                            form.service_id === String(service.id)
+                                                ? 'border-primary'
+                                                : 'border-border'
+                                        "
+                                    >
+                                        <span
+                                            v-if="
+                                                form.service_id === String(service.id)
+                                            "
+                                            class="size-2 rounded-full bg-primary"
+                                        ></span>
+                                    </span>
+
+                                    <span class="flex flex-1 flex-col gap-0.5">
+                                        <span
+                                            class="flex items-baseline justify-between gap-3"
+                                        >
+                                            <span
+                                                class="text-[15px] font-medium"
+                                            >
+                                                {{ service.name }}
+                                            </span>
+                                            <span
+                                                class="shrink-0 text-[15px] font-semibold tabular-nums"
+                                            >
+                                                {{ formatPrice(service.price) }}
+                                            </span>
+                                        </span>
+                                        <span
+                                            v-if="service.description"
+                                            class="text-[13px] leading-snug text-muted-foreground"
+                                        >
+                                            {{ service.description }}
+                                        </span>
+                                        <span
+                                            class="mt-1 flex items-center gap-1 text-[12px] text-muted-foreground"
+                                        >
+                                            <Clock class="size-3" />
+                                            {{
+                                                formatDuration(
+                                                    service.duration_minutes,
+                                                )
+                                            }}
+                                        </span>
+                                    </span>
+                                </label>
+
+                                <p
+                                    v-if="form.errors.service_id"
+                                    class="text-[13px] text-destructive"
+                                >
+                                    {{ form.errors.service_id }}
+                                </p>
+                            </fieldset>
+
+                            <!-- Paso 2: profesional -->
+                            <fieldset v-else-if="step === 2" class="flex flex-col gap-3">
+                                <legend class="sr-only">
+                                    Elige tu profesional
+                                </legend>
+
+                                <label
+                                    v-for="barber in props.barbers"
+                                    :key="barber.id"
+                                    class="flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                                    :class="
+                                        form.user_id === String(barber.id)
+                                            ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                            : 'border-border hover:bg-muted/40'
+                                    "
+                                >
+                                    <input
+                                        v-model="form.user_id"
+                                        type="radio"
+                                        name="barber"
+                                        :value="String(barber.id)"
+                                        class="sr-only"
+                                    />
+                                    <span
+                                        class="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-[13px] font-semibold"
+                                    >
+                                        {{
+                                            barber.name
+                                                .charAt(0)
+                                                .toUpperCase()
+                                        }}
+                                    </span>
+                                    <span class="text-[15px] font-medium">
+                                        {{ barber.name }}
+                                    </span>
+                                    <Check
+                                        v-if="
+                                            form.user_id === String(barber.id)
+                                        "
+                                        class="ml-auto size-4 text-primary"
+                                    />
+                                </label>
+
+                                <p
+                                    v-if="form.errors.user_id"
+                                    class="text-[13px] text-destructive"
+                                >
+                                    {{ form.errors.user_id }}
+                                </p>
+                            </fieldset>
+
+                            <!-- Paso 3: día y hora -->
+                            <fieldset v-else-if="step === 3" class="flex flex-col gap-5">
+                                <legend class="sr-only">
+                                    Elige día y hora
+                                </legend>
+
+                                <div class="flex flex-col gap-2.5">
+                                    <Label>Día</Label>
+                                    <div
+                                        class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+                                    >
+                                        <button
+                                            v-for="day in props.bookableDays"
+                                            :key="day.value"
+                                            type="button"
+                                            class="flex shrink-0 flex-col items-center gap-0.5 rounded-xl border px-3.5 py-2.5 text-[13px] font-medium capitalize transition-all duration-300"
+                                            :class="
+                                                selectedDate === day.value
+                                                    ? 'border-primary bg-primary text-primary-foreground'
+                                                    : 'border-border hover:bg-muted/50'
+                                            "
+                                            @click="selectedDate = day.value"
+                                        >
+                                            <span>{{ day.label }}</span>
+                                            <span
+                                                class="text-[11px] font-normal opacity-70"
+                                            >
+                                                {{
+                                                    day.is_today
+                                                        ? 'Hoy'
+                                                        : ''
+                                                }}
+                                            </span>
+                                        </button>
+                                    </div>
                                 </div>
 
-                                <div class="space-y-2">
-                                    <Label for="customer_phone" class="flex items-center gap-1.5">
-                                        <Phone class="h-3.5 w-3.5 text-muted-foreground" />
+                                <div class="flex flex-col gap-2.5">
+                                    <Label>Hora disponible</Label>
+
+                                    <!-- Esqueleto mientras llegan los cupos -->
+                                    <div
+                                        v-if="slots.processing"
+                                        class="grid grid-cols-4 gap-2"
+                                    >
+                                        <Skeleton
+                                            v-for="index in 8"
+                                            :key="index"
+                                            class="h-10 w-full rounded-xl"
+                                        />
+                                    </div>
+
+                                    <div
+                                        v-else-if="availableSlots.length"
+                                        class="grid grid-cols-4 gap-2"
+                                    >
+                                        <button
+                                            v-for="slot in availableSlots"
+                                            :key="slot.value"
+                                            type="button"
+                                            class="rounded-xl border px-2 py-2.5 text-[13px] font-medium tabular-nums transition-all duration-300"
+                                            :class="
+                                                form.start_time === slot.value
+                                                    ? 'border-primary bg-primary text-primary-foreground'
+                                                    : 'border-border hover:border-primary hover:text-primary'
+                                            "
+                                            @click="form.start_time = slot.value"
+                                        >
+                                            {{ slot.label }}
+                                        </button>
+                                    </div>
+
+                                    <div
+                                        v-else
+                                        class="rounded-xl border border-dashed border-border py-8 text-center"
+                                    >
+                                        <Clock
+                                            class="mx-auto size-6 text-muted-foreground"
+                                        />
+                                        <p
+                                            class="mt-2 text-[14px] text-muted-foreground"
+                                        >
+                                            No quedan cupos este día.
+                                            <button
+                                                type="button"
+                                                class="text-primary underline underline-offset-4"
+                                                @click="step = 2"
+                                            >
+                                                Cambiar profesional
+                                            </button>
+                                            o elige otra fecha.
+                                        </p>
+                                    </div>
+
+                                    <p
+                                        v-if="form.errors.start_time"
+                                        class="text-[13px] text-destructive"
+                                    >
+                                        {{ form.errors.start_time }}
+                                    </p>
+                                </div>
+                            </fieldset>
+
+                            <!-- Paso 4: datos -->
+                            <fieldset v-else class="flex flex-col gap-4">
+                                <legend class="sr-only">
+                                    Tus datos de contacto
+                                </legend>
+
+                                <div
+                                    v-if="
+                                        form.errors.customer_name ||
+                                            form.errors.customer_phone
+                                    "
+                                    class="rounded-xl bg-destructive/8 p-3 ring-1 ring-destructive/25"
+                                >
+                                    <p
+                                        v-if="form.errors.customer_name"
+                                        class="text-[13px] text-destructive"
+                                    >
+                                        {{
+                                            form.errors.customer_name
+                                        }}
+                                    </p>
+                                    <p
+                                        v-if="form.errors.customer_phone"
+                                        class="text-[13px] text-destructive"
+                                    >
+                                        {{
+                                            form.errors.customer_phone
+                                        }}
+                                    </p>
+                                </div>
+
+                                <div class="flex flex-col gap-2">
+                                    <Label for="customer_name">
+                                        Nombre completo
+                                    </Label>
+                                    <div class="relative">
+                                        <User
+                                            class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                                        />
+                                        <Input
+                                            id="customer_name"
+                                            v-model="form.customer_name"
+                                            required
+                                            autocomplete="name"
+                                            placeholder="¿Cómo te llamamos?"
+                                            class="h-11 rounded-xl pl-9"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-col gap-2">
+                                    <Label for="customer_phone">
                                         Teléfono / WhatsApp
                                     </Label>
-                                    <Input 
-                                        id="customer_phone" 
-                                        v-model="form.customer_phone" 
-                                        required 
-                                        placeholder="Ej. 3101234567" 
-                                    />
-                                    <span v-if="form.errors.customer_phone" class="text-xs text-red-500">{{ form.errors.customer_phone }}</span>
+                                    <div class="relative">
+                                        <Phone
+                                            class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                                        />
+                                        <Input
+                                            id="customer_phone"
+                                            v-model="form.customer_phone"
+                                            required
+                                            type="tel"
+                                            inputmode="tel"
+                                            autocomplete="tel"
+                                            placeholder="300 123 4567"
+                                            class="h-11 rounded-xl pl-9"
+                                        />
+                                    </div>
+                                    <p
+                                        class="text-[12px] leading-snug text-muted-foreground"
+                                    >
+                                        Aquí te llega la confirmación y los
+                                        recordatorios de la cita.
+                                    </p>
                                 </div>
 
-                                <div class="space-y-2">
-                                    <Label for="user_id" class="flex items-center gap-1.5">
-                                        <Scissors class="h-3.5 w-3.5 text-muted-foreground" />
-                                        Selecciona tu Barbero
-                                    </Label>                                    <Select v-model="form.user_id" required>
-                                        <SelectTrigger id="user_id">
-                                            <SelectValue placeholder="Elige un profesional" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem 
-                                                v-for="barber in props.barbers" 
-                                                :key="barber.id" 
-                                                :value="barber.id.toString()"
-                                            >
-                                                {{ barber.name }}
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <span v-if="form.errors.user_id" class="text-xs text-red-500">{{ form.errors.user_id }}</span>
-                                </div>
-
-                                <div v-if="props.services && props.services.length > 0" class="space-y-2">
-                                    <Label for="service_id" class="flex items-center gap-1.5">
-                                        <Sparkles class="h-3.5 w-3.5 text-muted-foreground" />
-                                        Selecciona tu Servicio
-                                    </Label>
-                                    <Select v-model="form.service_id">
-                                        <SelectTrigger id="service_id">
-                                            <SelectValue placeholder="Elige un servicio (opcional)" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem
-                                                v-for="service in props.services"
-                                                :key="service.id"
-                                                :value="service.id.toString()"
-                                            >
-                                                {{ service.name }} ({{ formatPrice(service.price) }})
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <span v-if="form.errors.service_id" class="text-xs text-red-500">{{ form.errors.service_id }}</span>
-                                </div>
-
-                                <div class="space-y-2">
-                                    <Label for="start_time" class="flex items-center gap-1.5">
-                                        <Clock class="h-3.5 w-3.5 text-muted-foreground" />
-                                        Fecha y Hora de la Cita
-                                    </Label>
-                                    <Input 
-                                        id="start_time" 
-                                        type="datetime-local" 
-                                        v-model="form.start_time" 
-                                        required 
-                                    />
-                                    <span v-if="form.errors.start_time" class="text-xs text-red-500">{{ form.errors.start_time }}</span>
-                                </div>
-
-                                <Button 
-                                    type="submit" 
-                                    class="w-full mt-2" 
-                                    size="lg" 
-                                    :disabled="form.processing"
+                                <!-- Resumen -->
+                                <dl
+                                    class="flex flex-col gap-2 rounded-2xl bg-muted/50 p-4"
                                 >
-                                    Confirmar y Agendar Cita
-                                </Button>
-                            </form>
-                        </CardContent>
-                    </Card>
-                </div>
+                                    <div
+                                        v-for="item in stepsSummary"
+                                        :key="item.label"
+                                        class="flex items-baseline justify-between gap-4 text-[13px]"
+                                    >
+                                        <dt
+                                            class="text-muted-foreground"
+                                        >
+                                            {{ item.label }}
+                                        </dt>
+                                        <dd
+                                            class="truncate text-right font-medium"
+                                        >
+                                            {{ item.value }}
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </fieldset>
 
+                            <!-- Navegación del asistente -->
+                            <div
+                                class="mt-6 flex items-center gap-2.5"
+                            >
+                                <Button
+                                    v-if="step > 1"
+                                    type="button"
+                                    variant="ghost"
+                                    class="rounded-full"
+                                    @click="back"
+                                >
+                                    <ArrowLeft class="size-4" />
+                                    Atrás
+                                </Button>
+
+                                <Button
+                                    v-if="step < 4"
+                                    type="button"
+                                    class="flex-1 rounded-full"
+                                    :disabled="!canAdvance"
+                                    @click="next"
+                                >
+                                    Continuar
+                                </Button>
+
+                                <Button
+                                    v-else
+                                    type="submit"
+                                    class="flex-1 rounded-full"
+                                    :disabled="
+                                        form.processing || !canAdvance
+                                    "
+                                >
+                                    <Sparkles
+                                        v-if="!form.processing"
+                                        class="size-4"
+                                    />
+                                    {{
+                                        form.processing
+                                            ? 'Confirmando…'
+                                            : 'Confirmar reserva'
+                                    }}
+                                </Button>
+                            </div>
+
+                            <p
+                                v-if="Object.keys(form.errors).length && step === 4"
+                                class="mt-3 text-[13px] text-muted-foreground"
+                            >
+                                Revisa los datos marcados arriba.
+                            </p>
+                        </form>
+                    </div>
+                </div>
             </div>
         </section>
 
-        <!-- Sección de Servicios y Precios -->
-        <section class="py-16 max-w-6xl mx-auto px-4 w-full">
-            <div class="text-center max-w-2xl mx-auto mb-12">
-                <Badge variant="outline" class="mb-2">Nuestros Servicios</Badge>
-                <h2 class="text-3xl font-bold tracking-tight">Estilo, Precisión y Cuidado</h2>
-                <p class="text-muted-foreground mt-2">
-                    Servicios profesionales con los mejores productos para el cuidado de tu cabello y barba.
-                </p>
-            </div>
+        <!-- ============================================================
+             Servicios
+             ============================================================ -->
+        <section
+            id="servicios"
+            class="relative scroll-mt-20 border-t border-border/60 bg-muted/30"
+        >
+            <div
+                class="mx-auto w-full max-w-6xl px-5 py-24 md:px-8 md:py-32"
+            >
+                <SectionHeading
+                    eyebrow="Servicios"
+                    title="Todos nuestros servicios"
+                    :description="`Reserva ${props.barbershop.name} sin llamada. Elige, elige tu horario y listo.`"
+                />
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card v-for="(service, idx) in services" :key="idx" class="border-border bg-card hover:-translate-y-1 hover:shadow-lift transition-all duration-300 ease-out">
-                    <CardHeader>
-                        <div class="flex items-center justify-between">
-                            <CardTitle class="text-lg font-bold">{{ service.name }}</CardTitle>
-                            <span class="text-xl font-extrabold text-primary">{{ service.price }}</span>
+                <div
+                    v-if="props.services.length"
+                    ref="servicesTarget"
+                    class="reveal mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    :class="servicesVisible && 'reveal-visible'"
+                >
+                    <article
+                        v-for="(service, index) in props.services"
+                        :key="service.id"
+                        class="flex flex-col gap-4 rounded-2xl border border-border/70 bg-card p-6 shadow-soft transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-lift"
+                        :style="{ '--stagger-index': index % 3 }"
+                    >
+                        <div class="flex items-start justify-between gap-4">
+                            <h3
+                                class="text-[17px] font-semibold tracking-tight"
+                            >
+                                {{ service.name }}
+                            </h3>
+                            <span
+                                class="shrink-0 text-[17px] font-semibold tabular-nums"
+                            >
+                                {{ formatPrice(service.price) }}
+                            </span>
                         </div>
-                        <CardDescription v-if="service.duration" class="flex items-center gap-1 pt-1">
-                            <Clock class="h-3.5 w-3.5" />
-                            Duración aproximada: {{ service.duration }}
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <p class="text-sm text-muted-foreground">
+
+                        <p
+                            v-if="service.description"
+                            class="flex-1 text-[14px] leading-relaxed text-muted-foreground"
+                        >
                             {{ service.description }}
                         </p>
-                    </CardContent>
-                </Card>
+
+                        <div
+                            class="mt-auto flex items-center gap-1.5 pt-2 text-[13px] text-muted-foreground"
+                        >
+                            <Clock class="size-3.5" />
+                            {{
+                                formatDuration(service.duration_minutes)
+                            }}
+                        </div>
+                    </article>
+                </div>
+
+                <div
+                    v-else
+                    class="mt-16 rounded-2xl border border-dashed border-border py-16 text-center"
+                >
+                    <Scissors
+                        class="mx-auto size-8 text-muted-foreground"
+                    />
+                    <p
+                        class="mt-3 text-[15px] text-muted-foreground"
+                    >
+                        Estamos cargando el catálogo de servicios.
+                    </p>
+                </div>
             </div>
         </section>
 
-        <!-- Footer -->
-        <footer class="border-t py-8 mt-auto bg-muted/20">
-            <div class="max-w-6xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
-                <div class="flex items-center gap-2">
-                    <img src="/images/nova-logo.png" alt="NovaSaaS" class="h-6 w-auto" />
-                    <span>NovaSaaS · Control total con crecimiento exponencial</span>
-                </div>
-                <div>
-                    <span>© {{ new Date().getFullYear() }} NovaSaaS. Todos los derechos reservados.</span>
+        <!-- ============================================================
+             Cómo funciona
+             ============================================================ -->
+        <section
+            id="como-funciona"
+            class="relative scroll-mt-20 border-t border-border/60"
+        >
+            <div
+                class="mx-auto w-full max-w-6xl px-5 py-24 md:px-8 md:py-32"
+            >
+                <SectionHeading
+                    eyebrow="Cómo funciona"
+                    title="Reservar toma menos de un minuto"
+                    description="Sin cuentas, sin contraseñas y sin llamadas."
+                />
+
+                <div
+                    ref="howTarget"
+                    class="reveal mt-16 grid gap-5 md:grid-cols-3"
+                    :class="howVisible && 'reveal-visible'"
+                >
+                    <div
+                        v-for="(item, index) in [
+                            {
+                                title: 'Elige tu servicio',
+                                body: 'Corte, barba o el combo que prefieras. Ves el precio antes de confirmar.',
+                            },
+                            {
+                                title: 'Elige profesional y hora',
+                                body: 'Solo se muestran los horarios que están libres de verdad.',
+                            },
+                            {
+                                title: 'Recibe tu confirmación',
+                                body: 'Te llega por WhatsApp con recordatorios el día y la hora antes.',
+                            },
+                        ]"
+                        :key="index"
+                        class="flex flex-col gap-3"
+                        :style="{ '--stagger-index': index }"
+                    >
+                        <span
+                            class="text-[13px] font-semibold tabular-nums tracking-[0.14em] text-primary"
+                        >
+                            0{{ index + 1 }}
+                        </span>
+                        <h3
+                            class="text-[19px] font-semibold tracking-tight"
+                        >
+                            {{ item.title }}
+                        </h3>
+                        <p
+                            class="text-[15px] leading-relaxed text-muted-foreground"
+                        >
+                            {{ item.body }}
+                        </p>
+                    </div>
                 </div>
             </div>
-        </footer>
+        </section>
 
+        <!-- ============================================================
+             Confianza
+             ============================================================ -->
+        <section class="border-t border-border/60 bg-muted/30 py-12">
+            <div
+                class="mx-auto flex w-full max-w-4xl flex-col items-center justify-center gap-5 px-5 text-center text-[14px] text-muted-foreground md:flex-row md:gap-10"
+            >
+                <span class="flex items-center gap-2">
+                    <ShieldCheck class="size-4 text-primary" />
+                    Tus datos no se comparten
+                </span>
+                <span class="flex items-center gap-2">
+                    <CheckCircle class="size-4 text-primary" />
+                    Reserva sin costo
+                </span>
+                <span class="flex items-center gap-2">
+                    <BellRing class="size-4 text-primary" />
+                    Recordatorios automáticos
+                </span>
+            </div>
+        </section>
+
+        <MarketingFooter :business-name="props.barbershop.name" />
     </div>
 </template>

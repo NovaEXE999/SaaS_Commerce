@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { dashboard } from '@/routes';
 import {
@@ -78,7 +78,32 @@ const formatTime = (dateString: string) => {
     });
 };
 
-// Configuración de ApexCharts adaptada al diseño moderno
+/**
+ * ApexCharts no acepta variables CSS en `colors`, así que hay que leer el
+ * token resuelto del tema en cada render. Si el tema cambia mientras el
+ * gráfico está montado, el watcher lo vuelve a pintar.
+ */
+const chartColors = ref({ series: '#3A3A3C', grid: '#00000014', label: '#6E6E73' });
+
+const readChartTheme = () => {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const styles = getComputedStyle(document.documentElement);
+    const token = (name: string, fallback: string) =>
+        (styles.getPropertyValue(name) || '').trim() || fallback;
+
+    chartColors.value = {
+        series: token('--chart-1', '#3A3A3C'),
+        grid: token('--border', '#E2E2E6'),
+        label: token('--muted-foreground', '#6E6E73'),
+    };
+};
+
+readChartTheme();
+watch(() => props.metrics.chart.categories, readChartTheme);
+
 const chartOptions = computed(() => ({
     chart: {
         type: 'area',
@@ -86,27 +111,30 @@ const chartOptions = computed(() => ({
         toolbar: { show: false },
         fontFamily: 'inherit',
         background: 'transparent',
+        // Apex pinta con opacidad al redimensionar y deja restos del color
+        // anterior; resetearlo mantiene la gráfica monocroma al rotar.
+        animations: { enabled: false },
     },
-    colors: ['#6366f1'],
+    colors: [chartColors.value.series],
     fill: {
         type: 'gradient',
         gradient: {
             shadeIntensity: 1,
-            opacityFrom: 0.45,
-            opacityTo: 0.05,
+            opacityFrom: 0.28,
+            opacityTo: 0.02,
             stops: [0, 95, 100],
         },
     },
     stroke: {
         curve: 'smooth',
-        width: 3,
+        width: 2.5,
     },
     dataLabels: {
         enabled: false,
     },
     grid: {
-        borderColor: '#71717a26',
-        strokeDashArray: 4,
+        borderColor: chartColors.value.grid,
+        strokeDashArray: 0,
         padding: {
             left: 10,
             right: 10,
@@ -118,7 +146,7 @@ const chartOptions = computed(() => ({
         axisTicks: { show: false },
         labels: {
             style: {
-                colors: '#71717a',
+                colors: chartColors.value.label,
                 fontSize: '12px',
             },
         },
@@ -127,7 +155,7 @@ const chartOptions = computed(() => ({
         labels: {
             formatter: (val: number) => `$${(val / 1000).toFixed(0)}k`,
             style: {
-                colors: '#71717a',
+                colors: chartColors.value.label,
                 fontSize: '12px',
             },
         },
