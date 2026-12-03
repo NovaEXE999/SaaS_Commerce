@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import PageHeader from '@/components/PageHeader.vue';
 import { useReveal } from '@/composables/useReveal';
 import { index as reportsIndex, summary, exportMethod } from '@/routes/reports';
 import { print as printSale, pdf as pdfSale } from '@/routes/invoices/sale';
@@ -43,6 +44,7 @@ const props = defineProps<{
         ingresos: number;
         ingresosProductos: number;
         ingresosServicios: number;
+        egresos: number;
         cantidadVentas: number;
         cantidadServicios: number;
         ticketPromedio: number;
@@ -56,7 +58,7 @@ const props = defineProps<{
         neto: number;
         ticketPromedioFormatted: string;
     };
-    serie: Array<{ fecha: string; etiqueta: string; ingresos: number; ventas: number }>;
+    serie: Array<{ fecha: string; etiqueta: string; ingresos: number; egresos: number; neto: number; ventas: number }>;
     topClientes: Array<{ cliente: string; telefono: string | null; ventas: number; total: number }>;
     topServicios: Array<{ servicio: string; citas: number; total: number }>;
     ventas: Array<{
@@ -182,12 +184,7 @@ defineOptions({
              Encabezado + selector de periodo
              ============================================================ -->
         <div class="flex flex-col gap-4">
-            <div>
-                <h2 class="text-3xl font-bold tracking-tight">Reportes</h2>
-                <p class="text-muted-foreground">
-                    Cifras, exportaciones CSV y facturas PDF de tu negocio.
-                </p>
-            </div>
+            <PageHeader title="Reportes" description="Cifras, exportaciones y comprobantes del periodo seleccionado." />
 
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div class="flex flex-col gap-2 sm:w-56">
@@ -294,6 +291,29 @@ defineOptions({
             </div>
         </div>
 
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div class="flex flex-col gap-2 rounded-2xl border border-border/70 bg-card p-5 shadow-soft">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-muted-foreground">Egresos registrados</span>
+                    <TrendingDown class="size-4 text-destructive" />
+                </div>
+                <span class="text-2xl font-semibold tabular-nums tracking-tight text-destructive">
+                    {{ formatCurrency(props.resumen.egresos) }}
+                </span>
+                <span class="text-xs text-muted-foreground">Solo movimientos registrados en el libro mayor.</span>
+            </div>
+            <div class="flex flex-col gap-2 rounded-2xl border border-primary/30 bg-primary/5 p-5 shadow-soft">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-muted-foreground">Resultado neto</span>
+                    <BarChart3 class="size-4 text-primary" />
+                </div>
+                <span class="text-2xl font-semibold tabular-nums tracking-tight">
+                    {{ formatCurrency(props.resumen.neto) }}
+                </span>
+                <span class="text-xs text-muted-foreground">Ingresos menos egresos registrados.</span>
+            </div>
+        </div>
+
         <!-- Aviso de alcance: lo que el reporte todavía no cubre -->
         <div
             class="flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning/8 p-4"
@@ -301,13 +321,12 @@ defineOptions({
             <CircleAlert class="mt-0.5 size-4 shrink-0 text-warning" />
             <div class="text-sm">
                 <p class="font-medium">
-                    Este reporte solo refleja ingresos registrados.
+                    Este reporte descuenta los egresos registrados.
                 </p>
                 <p class="text-muted-foreground">
                     {{ props.categoriasPendientes.join(', ') }} todavía no se
                     registran en la plataforma, así que no aparecen en las
-                    exportaciones. El flujo de caja mostrado es únicamente de
-                    ingresos.
+                    exportaciones ni en el resultado neto.
                 </p>
             </div>
         </div>
@@ -424,7 +443,7 @@ defineOptions({
                 </h3>
 
                 <div
-                    class="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-soft"
+                    class="overflow-x-auto rounded-xl border border-border bg-card"
                 >
                     <table class="w-full text-sm">
                         <thead>
@@ -505,7 +524,7 @@ defineOptions({
                 </h3>
 
                 <div
-                    class="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-soft"
+                    class="overflow-x-auto rounded-xl border border-border bg-card"
                 >
                     <table class="w-full text-sm">
                         <thead>

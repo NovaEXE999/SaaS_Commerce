@@ -1,33 +1,17 @@
 <script setup lang="ts">
-import { Monitor, Moon, Sun } from '@lucide/vue';
+import { Moon } from '@lucide/vue';
 import { useAppearance } from '@/composables/useAppearance';
 
-const { appearance, updateAppearance } = useAppearance();
+const { updateAppearance } = useAppearance();
 
-const tabs = [
-    { value: 'light', Icon: Sun, label: 'Light' },
-    { value: 'dark', Icon: Moon, label: 'Dark' },
-    { value: 'system', Icon: Monitor, label: 'System' },
-] as const;
+updateAppearance('dark');
 </script>
 
 <template>
     <div
-        class="inline-flex gap-1 rounded-lg bg-muted p-1 dark:bg-muted"
+        class="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2"
     >
-        <button
-            v-for="{ value, Icon, label } in tabs"
-            :key="value"
-            @click="updateAppearance(value)"
-            :class="[
-                'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
-                appearance === value
-                    ? 'bg-background shadow-soft dark:bg-card dark:text-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-            ]"
-        >
-            <component :is="Icon" class="-ml-1 h-4 w-4" />
-            <span class="ml-1.5 text-sm">{{ label }}</span>
-        </button>
+        <Moon class="size-4 text-primary" />
+        <span class="text-sm font-medium">Modo oscuro activo</span>
     </div>
 </template>

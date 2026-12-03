@@ -2,19 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\BookAppointment;
+use App\Actions\CompleteAppointment;
 use App\Events\TurnUpdated;
+use App\Http\Requests\StoreAppointmentRequest;
+use App\Http\Requests\UpdateAppointmentStatusRequest;
 use App\Jobs\SendN8nWebhook;
 use App\Models\Appointment;
-use App\Models\Customer;
-use App\Models\Sale;
 use App\Models\Service;
 use App\Models\User;
-use App\Support\AuditLogger;
+use App\Services\CashDrawer;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class AppointmentController extends Controller
@@ -22,7 +22,7 @@ class AppointmentController extends Controller
     /**
      * Panel de control de Citas para los barberos/admins.
      */
-    public function index(Request $request)
+    public function index(Request $request, CashDrawer $cashDrawer)
     {
         $businessId = $request->user()->business_id;
 
@@ -42,11 +42,6 @@ class AppointmentController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $customers = Customer::where('business_id', $businessId)
-            ->select('id', 'name')
-            ->orderBy('name')
-            ->limit(200)
-            ->get();
         // Cargamos todos los usuarios que pueden ser barberos
         $barbers = User::where('business_id', $businessId)
             ->select('id', 'name')
@@ -59,12 +54,16 @@ class AppointmentController extends Controller
             ->orderBy('name')
             ->limit(200)
             ->get();
+        $cashRegister = $cashDrawer->current($request->user()->business);
 
         return Inertia::render('Appointments/Index', [
             'appointments' => $appointments,
-            'customers' => $customers,
             'barbers' => $barbers,
             'services' => $services,
+            'cashRegister' => $cashRegister === null ? null : [
+                'id' => $cashRegister->id,
+                'expected_amount' => $cashDrawer->expectedAmount($cashRegister),
+            ],
             'filters' => $request->only('search'),
         ]);
     }
@@ -72,30 +71,25 @@ class AppointmentController extends Controller
     /**
      * Agendar una nueva cita.
      */
-    public function store(Request $request)
+    public function store(StoreAppointmentRequest $request, BookAppointment $bookAppointment)
     {
         $businessId = $request->user()->business_id;
 
-        $validated = $request->validate([
-            'customer_id' => ['required', Rule::exists('customers', 'id')->where('business_id', $businessId)],
-            'user_id' => ['required', Rule::exists('users', 'id')->where('business_id', $businessId)],
-            'service_id' => 'required|exists:services,id',
-            'start_time' => 'required|date',
-        ]);
+        $validated = $request->validated();
 
         // El servicio debe pertenecer al negocio (el precio se congela en la cita)
         $service = Service::where('business_id', $businessId)
             ->findOrFail($validated['service_id']);
 
-        $appointment = Appointment::create([
-            'business_id' => $businessId,
-            'customer_id' => $validated['customer_id'],
-            'user_id' => $validated['user_id'],
-            'service_id' => $service->id,
-            'price' => $service->price,
-            'start_time' => $validated['start_time'],
-            'status' => 'agendada',
-        ]);
+        $appointment = $bookAppointment->execute(
+            $request->user()->business,
+            (int) $validated['user_id'],
+            (int) $validated['customer_id'],
+            null,
+            null,
+            $service,
+            $validated['start_time'],
+        );
 
         // Emitir evento por WebSockets para actualizar pantallas si la cita es para hoy.
         // Best-effort: si el servidor Reverb no está disponible, la cita igual queda creada.
@@ -124,58 +118,41 @@ class AppointmentController extends Controller
     /**
      * Actualizar estado de la cita (Cancelar, Reagendar, Completar, Adelantar)
      */
-    public function updateStatus(Request $request, Appointment $appointment)
+    public function updateStatus(UpdateAppointmentStatusRequest $request, Appointment $appointment, CompleteAppointment $completeAppointment, CashDrawer $cashDrawer)
     {
-        if ($appointment->business_id !== $request->user()->business_id) {
-            abort(403);
+        $validated = $request->validated();
+        $cashReceived = null;
+
+        if ($validated['status'] === 'completada' && $validated['payment_method'] === 'efectivo') {
+            $cashReceived = $request->filled('cash_received')
+                ? (float) $validated['cash_received']
+                : (float) $appointment->price;
+            $changeDue = $cashReceived - (float) $appointment->price;
+
+            if ($changeDue < 0) {
+                throw ValidationException::withMessages([
+                    'cash_received' => 'El efectivo recibido debe cubrir el valor total del servicio.',
+                ]);
+            }
+
+            $cashRegister = $cashDrawer->current($request->user()->business);
+
+            if ($cashRegister !== null && $changeDue > $cashDrawer->expectedAmount($cashRegister)) {
+                throw ValidationException::withMessages([
+                    'cash_received' => 'La caja no tiene efectivo suficiente para entregar ese cambio.',
+                ]);
+            }
         }
 
-        if (in_array($appointment->status, ['cancelada', 'completada'], true)) {
-            return back()->withErrors([
-                'status' => 'La cita ya está cerrada y no puede cambiarse sin un flujo de reapertura o devolución.',
-            ]);
-        }
-
-        $validated = $request->validate([
-            'status' => 'required|in:agendada,adelantada,reagendada,cancelada,completada',
-            'justification' => 'required_if:status,cancelada,reagendada|nullable|string|min:5',
-            'client_approved' => 'required_if:status,adelantada|boolean',
-            'payment_method' => 'required_if:status,completada|nullable|in:efectivo,transferencia,tarjeta',
-        ]);
-
-        // Validación estricta de Auditoría
-        if (in_array($validated['status'], ['cancelada', 'reagendada']) && empty($validated['justification'])) {
-            return back()->withErrors(['justification' => 'La justificación es obligatoria para cancelar o reagendar (Auditoría).']);
-        }
-
-        // Validación de Adelanto
-        if ($validated['status'] === 'adelantada' && empty($validated['client_approved'])) {
-            return back()->withErrors(['client_approved' => 'El cliente debe aprobar explícitamente el adelanto.']);
-        }
-
-        $previousStatus = $appointment->getOriginal('status');
-
-        $appointment->update([
-            'status' => $validated['status'],
-            'justification' => $validated['justification'] ?? $appointment->justification,
-            'client_approved' => $validated['client_approved'] ?? $appointment->client_approved,
-        ]);
-
-        // Al completar la cita se genera la venta (métricas del Dashboard) y el cliente acumula puntos
-        if ($validated['status'] === 'completada' && $previousStatus !== 'completada') {
-            $this->recordAppointmentSale($appointment, $validated['payment_method']);
-        }
-
-        AuditLogger::record(
-            $appointment->business_id,
+        $appointment = $completeAppointment->execute(
+            $appointment->id,
+            $request->user()->business_id,
             $request->user()->id,
-            'appointment.status_changed',
-            $appointment,
-            ['status' => $previousStatus],
-            [
-                'status' => $validated['status'],
-                'justification' => $validated['justification'] ?? null,
-            ],
+            $validated['status'],
+            $validated['justification'] ?? null,
+            $validated['client_approved'] ?? null,
+            $validated['payment_method'] ?? null,
+            $cashReceived,
             $request->ip(),
         );
 
@@ -202,60 +179,6 @@ class AppointmentController extends Controller
         }
 
         return redirect()->back()->with('success', 'Estado de la cita actualizado correctamente.');
-    }
-
-    /**
-     * Registra la venta correspondiente a una cita completada.
-     *
-     * La venta queda vinculada a la cita (una cita = máximo una venta) y el
-     * cliente acumula 1 punto por cada $5.000 COP, igual que en el POS.
-     * Las citas sin precio registrado (legadas o sin servicio) no generan venta.
-     */
-    private function recordAppointmentSale(Appointment $appointment, string $paymentMethod): void
-    {
-        if ((float) $appointment->price <= 0) {
-            return;
-        }
-
-        if (Sale::where('appointment_id', $appointment->id)->exists()) {
-            return;
-        }
-
-        DB::transaction(function () use ($appointment, $paymentMethod) {
-            $sale = Sale::create([
-                'business_id' => $appointment->business_id,
-                'user_id' => $appointment->user_id, // El barbero que prestó el servicio
-                'appointment_id' => $appointment->id,
-                'total_amount' => $appointment->price,
-                'payment_method' => $paymentMethod,
-            ]);
-
-            $customer = Customer::where('business_id', $appointment->business_id)
-                ->lockForUpdate()
-                ->find($appointment->customer_id);
-
-            if ($customer) {
-                $pointsEarned = (int) floor((float) $appointment->price / 5000);
-                if ($pointsEarned > 0) {
-                    $customer->increment('points', $pointsEarned);
-                }
-            }
-
-            AuditLogger::record(
-                $appointment->business_id,
-                $appointment->user_id,
-                'sale.created',
-                $sale,
-                null,
-                [
-                    'total_amount' => $appointment->price,
-                    'payment_method' => $paymentMethod,
-                    'appointment_id' => $appointment->id,
-                ],
-            );
-        });
-
-        Cache::forget("dashboard:{$appointment->business_id}");
     }
 
     /**

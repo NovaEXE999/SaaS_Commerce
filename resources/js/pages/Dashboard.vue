@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { dashboard } from '@/routes';
+import { create as salesCreate } from '@/routes/sales';
 import {
     Card,
     CardContent,
@@ -10,6 +11,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import PageHeader from '@/components/PageHeader.vue';
 import { 
     ArrowUpRight, 
     ArrowDownRight, 
@@ -20,8 +22,7 @@ import {
     PackageOpen,
     ShieldAlert,
     Clock,
-    Scissors,
-    Store
+    Award,
 } from '@lucide/vue';
 
 const props = defineProps<{
@@ -183,54 +184,41 @@ defineOptions({
 <template>
     <Head title="Panel Principal" />
 
-    <div class="flex h-full flex-1 flex-col gap-6 overflow-x-auto p-4 lg:p-8">
+    <div class="flex h-full flex-1 flex-col gap-7 overflow-x-clip p-4 sm:p-6 lg:p-8">
         
-        <!-- Header del Dashboard -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-                <div class="flex items-center gap-2">
-                    <h2 class="text-3xl font-bold tracking-tight">Bienvenido, {{ user?.name }}</h2>
-                    <Badge variant="outline" class="capitalize flex items-center gap-1">
-                        <component :is="isBarber ? Scissors : Store" class="h-3.5 w-3.5" />
-                        {{ business?.name ?? 'Mi Negocio' }} ({{ business?.type }})
-                    </Badge>
-                </div>
-                <p class="text-muted-foreground mt-1">Resumen financiero y operativo en tiempo real.</p>
-            </div>
-            
-            <div class="flex items-center gap-3">
+        <PageHeader :title="`Hola, ${user?.name ?? ''}`" :description="`Resumen de ${business?.name ?? 'tu negocio'}: ventas, operación y alertas que requieren atención.`">
+            <template #actions>
                 <Link 
                     v-if="!isBarber" 
-                    href="/sales/create" 
-                    class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-soft hover:bg-primary/90 hover:shadow-lift active:scale-[0.98] transition-all duration-200 ease-out"
+                    :href="salesCreate()"
+                    class="inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                 >
-                    Nueva Venta (POS)
+                    Cobro rápido
                 </Link>
                 <Link 
                     v-else 
                     href="/appointments" 
-                    class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-soft hover:bg-primary/90 hover:shadow-lift active:scale-[0.98] transition-all duration-200 ease-out"
+                    class="inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                 >
                     Agendar Cita
                 </Link>
-            </div>
-        </div>
+            </template>
+        </PageHeader>
 
-        <!-- Bento Grid Principal -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-min">
+        <div class="grid auto-rows-min grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             
             <!-- Tarjeta 1: Gráfico Financiero de Ingresos (ApexCharts) -->
-            <Card class="lg:col-span-2 lg:row-span-2 flex flex-col justify-between overflow-hidden hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out">
-                <CardHeader class="pb-2">
-                    <CardTitle class="text-lg font-medium flex items-center justify-between">
-                        Rendimiento de Ventas (Últimos 7 Días)
+            <Card class="order-2 flex min-h-[22rem] flex-col justify-between overflow-hidden border-border/80 bg-card/85 xl:col-span-2">
+                <CardHeader class="pb-1">
+                    <CardTitle class="flex items-center justify-between text-base font-semibold tracking-tight">
+                        Ingresos
                         <Activity class="h-4 w-4 text-muted-foreground" />
                     </CardTitle>
                     <CardDescription>
-                        Ingresos diarios registrados en el sistema.
+                        Rendimiento de los últimos siete días.
                     </CardDescription>
                 </CardHeader>
-                <CardContent class="flex-1 pt-2">
+                <CardContent class="flex-1 pt-1">
                     <apexchart
                         type="area"
                         height="260"
@@ -241,14 +229,14 @@ defineOptions({
             </Card>
 
             <!-- Tarjeta 2: Ventas de Hoy -->
-            <Card class="flex flex-col justify-between hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out">
+            <Card class="order-1 flex min-h-36 flex-col justify-between border-primary/45 bg-card/90">
                 <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle class="text-sm font-medium">Ventas Hoy</CardTitle>
-                    <DollarSign class="h-4 w-4 text-muted-foreground" />
+                    <CardTitle class="text-sm font-medium">Ingresos de hoy</CardTitle>
+                    <DollarSign class="h-4 w-4 rounded-md bg-primary/10 p-0.5 text-primary" />
                 </CardHeader>
                 <CardContent>
-                    <div class="text-2xl font-bold text-primary tabular-nums tracking-tight">{{ formatCurrency(props.metrics.todaySales) }}</div>
-                    <p class="text-xs mt-1 flex items-center" :class="props.metrics.salesChange >= 0 ? 'text-green-600' : 'text-red-500'">
+                    <div class="text-3xl font-semibold tracking-[-0.03em] text-foreground tabular-nums">{{ formatCurrency(props.metrics.todaySales) }}</div>
+                    <p class="mt-2 flex items-center text-xs font-medium" :class="props.metrics.salesChange >= 0 ? 'text-green-600' : 'text-red-500'">
                         <component :is="props.metrics.salesChange >= 0 ? ArrowUpRight : ArrowDownRight" class="mr-1 h-3.5 w-3.5" />
                         {{ props.metrics.salesChange >= 0 ? '+' : '' }}{{ props.metrics.salesChange }}% respecto a ayer
                     </p>
@@ -256,26 +244,48 @@ defineOptions({
             </Card>
 
             <!-- Tarjeta 3: Fidelización y Clientes -->
-            <Card class="flex flex-col justify-between hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out">
+            <Card class="order-1 flex min-h-36 flex-col justify-between bg-card/85">
                 <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle class="text-sm font-medium">Fidelización de Clientes</CardTitle>
-                    <Users class="h-4 w-4 text-muted-foreground" />
+                    <CardTitle class="text-sm font-medium">Clientes nuevos</CardTitle>
+                    <Users class="h-4 w-4 rounded-md bg-muted p-0.5 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div class="text-2xl font-bold tabular-nums tracking-tight">{{ props.metrics.newCustomersCount }} clientes</div>
-                    <p class="text-xs text-muted-foreground mt-1">
-                        Puntos activos acumulados: <span class="font-semibold text-primary">{{ props.metrics.totalPoints }} pts</span>
+                    <div class="text-3xl font-semibold tracking-[-0.03em] tabular-nums">{{ props.metrics.newCustomersCount }}</div>
+                    <p class="mt-2 text-xs text-muted-foreground">
+                        Altas registradas hoy.
                     </p>
                 </CardContent>
             </Card>
 
+            <Card class="order-1 flex min-h-36 flex-col justify-between bg-card/85">
+                <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle class="text-sm font-medium">Puntos activos</CardTitle>
+                    <Award class="h-4 w-4 rounded-md bg-muted p-0.5 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    <div class="text-3xl font-semibold tracking-[-0.03em] tabular-nums">{{ props.metrics.totalPoints }}</div>
+                    <p class="mt-2 text-xs text-muted-foreground">Saldo de fidelización disponible.</p>
+                </CardContent>
+            </Card>
+
+            <Card class="order-1 flex min-h-36 flex-col justify-between bg-card/85">
+                <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle class="text-sm font-medium">Requiere atención</CardTitle>
+                    <ShieldAlert class="h-4 w-4 rounded-md bg-warning/15 p-0.5 text-warning" />
+                </CardHeader>
+                <CardContent>
+                    <div class="text-3xl font-semibold tracking-[-0.03em] tabular-nums">{{ isAdmin ? props.metrics.auditPendingCount : props.metrics.lowStockCount }}</div>
+                    <p class="mt-2 text-xs text-muted-foreground">{{ isAdmin ? 'Registros pendientes de auditoría.' : 'Productos con stock bajo.' }}</p>
+                </CardContent>
+            </Card>
+
             <!-- Tarjeta 4: Próximas Citas (Barbería) O Inventario Crítico (Tienda/Papelería) -->
-            <Card v-if="isBarber" class="lg:col-span-2 hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out">
-                <CardHeader class="pb-2 flex flex-row items-center justify-between">
+            <Card v-if="isBarber" class="order-3 bg-card/85 xl:col-span-2">
+                <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <div>
                         <CardTitle class="text-sm font-medium flex items-center gap-2">
                             <Calendar class="h-4 w-4 text-primary" />
-                            Próximas Citas en Barbería
+                            Próximas citas
                         </CardTitle>
                         <CardDescription>Citas agendadas para las próximas horas.</CardDescription>
                     </div>
@@ -285,11 +295,11 @@ defineOptions({
                     <div v-if="props.upcomingAppointments.length === 0" class="py-6 text-center text-sm text-muted-foreground">
                         No hay citas pendientes para hoy.
                     </div>
-                    <div v-else class="space-y-3">
+                    <div v-else class="divide-y divide-border/60">
                         <div 
                             v-for="apt in props.upcomingAppointments" 
                             :key="apt.id"
-                            class="flex items-center justify-between border-b pb-2 last:border-0 last:pb-0"
+                            class="flex items-center justify-between py-3 first:pt-0 last:pb-0"
                         >
                             <div class="flex items-center gap-3">
                                 <Clock class="h-4 w-4 text-muted-foreground" />
@@ -307,12 +317,12 @@ defineOptions({
             </Card>
 
             <!-- Si es Tienda / Papelería: Productos con Bajo Stock -->
-            <Card v-else class="lg:col-span-2 hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out">
-                <CardHeader class="pb-2 flex flex-row items-center justify-between">
+            <Card v-else class="order-3 bg-card/85 xl:col-span-2">
+                <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <div>
                         <CardTitle class="text-sm font-medium flex items-center gap-2">
                             <PackageOpen class="h-4 w-4 text-yellow-600" />
-                            Control de Stock Crítico
+                            Inventario crítico
                         </CardTitle>
                         <CardDescription>Productos que requieren reabastecimiento pronto.</CardDescription>
                     </div>
@@ -322,11 +332,11 @@ defineOptions({
                     <div v-if="props.lowStockProducts.length === 0" class="py-6 text-center text-sm text-muted-foreground">
                         Inventario en óptimas condiciones. Sin stock bajo.
                     </div>
-                    <div v-else class="space-y-2">
+                    <div v-else class="divide-y divide-border/60">
                         <div 
                             v-for="prod in props.lowStockProducts" 
                             :key="prod.id"
-                            class="flex items-center justify-between text-sm py-1 border-b last:border-0"
+                            class="flex items-center justify-between py-3 text-sm first:pt-0 last:pb-0"
                         >
                             <span class="font-medium truncate max-w-[200px]">{{ prod.name }}</span>
                             <span class="text-xs font-semibold px-2 py-0.5 rounded bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-400">
@@ -340,10 +350,10 @@ defineOptions({
             <!-- Tarjeta 5: Alerta de Auditoría Global (Solo Visible para Administrador) -->
             <Card 
                 v-if="isAdmin" 
-                class="lg:col-span-4 flex flex-col md:flex-row md:items-center justify-between hover:-translate-y-0.5 hover:shadow-lift transition-all duration-300 ease-out border-l-4 border-l-primary/60 bg-primary/5 p-4"
+                class="order-4 flex flex-col justify-between border-primary/25 bg-primary/5 p-5 md:flex-row md:items-center xl:col-span-4"
             >
                 <div class="flex items-center gap-4">
-                    <div class="bg-primary/10 p-3 rounded-full text-primary dark:bg-primary/20 dark:text-primary">
+                    <div class="rounded-lg bg-primary/10 p-3 text-primary dark:bg-primary/20 dark:text-primary">
                         <ShieldAlert class="h-6 w-6" />
                     </div>
                     <div>

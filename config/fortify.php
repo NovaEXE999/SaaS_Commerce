@@ -163,7 +163,7 @@ return [
     'features' => [
         Features::registration(),
         Features::resetPasswords(),
-        // Desactivado temporalmente en fase de pruebas. Reactivar para producción.
+        // La verificación de correo se mantiene desactivada mientras no sea un requisito operativo.
         // Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,

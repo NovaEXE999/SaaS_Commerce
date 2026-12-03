@@ -33,6 +33,43 @@ test('employees and admins can view customers of their business only', function 
     );
 });
 
+test('customer lookup matches name or identification within the current business', function () {
+    $business = Business::factory()->create();
+    $user = User::factory()->create(['business_id' => $business->id]);
+
+    $byName = Customer::create([
+        'business_id' => $business->id,
+        'name' => 'Valentina Restrepo',
+        'identification' => '10101010',
+        'phone' => '3001112233',
+    ]);
+    $byIdentification = Customer::create([
+        'business_id' => $business->id,
+        'name' => 'Samuel Pérez',
+        'identification' => '20202020',
+        'phone' => '3001112244',
+    ]);
+    $otherBusiness = Business::factory()->create();
+    $otherCustomer = Customer::create([
+        'business_id' => $otherBusiness->id,
+        'name' => 'Valentina Ajena',
+        'identification' => '10109999',
+        'phone' => '3009998877',
+    ]);
+
+    $this->actingAs($user)
+        ->getJson(route('customers.search', ['query' => 'valentina']))
+        ->assertOk()
+        ->assertJsonPath('customers.0.id', $byName->id)
+        ->assertJsonCount(1, 'customers');
+
+    $this->actingAs($user)
+        ->getJson(route('customers.search', ['query' => '2020']))
+        ->assertOk()
+        ->assertJsonPath('customers.0.id', $byIdentification->id)
+        ->assertJsonMissing(['id' => $otherCustomer->id]);
+});
+
 test('user can create a customer in their business', function () {
     $business = Business::factory()->create(['type' => 'barberia']);
     $user = User::factory()->create(['business_id' => $business->id]);
@@ -46,7 +83,7 @@ test('user can create a customer in their business', function () {
     $this->assertDatabaseHas('customers', [
         'business_id' => $business->id,
         'name' => 'Sofía Méndez',
-        'phone' => '3114445566',
+        'phone' => '+573114445566',
         'points' => 0,
     ]);
 });

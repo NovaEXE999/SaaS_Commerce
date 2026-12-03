@@ -44,8 +44,8 @@ const companyLinks = [
                         </span>
                     </div>
                     <p class="mt-4 text-[13px] leading-relaxed text-muted-foreground">
-                        Control total con crecimiento exponencial. Trazabilidad de
-                        cada venta, cada producto y cada cita.
+                        Operación clara para cada venta, producto y cita de tu
+                        negocio.
                     </p>
                 </div>
 
@@ -100,7 +100,7 @@ const companyLinks = [
                         <span class="font-medium text-foreground">NovaSaaS</span>
                     </template>
                     <template v-else>
-                        Hecho con obsesión por el detalle
+                        Diseñado para operar con claridad
                     </template>
                 </p>
             </div>

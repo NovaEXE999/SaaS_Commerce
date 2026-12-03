@@ -52,4 +52,9 @@ class Business extends Model
     {
         return $this->hasMany(Appointment::class);
     }
+
+    public function financialMovements(): HasMany
+    {
+        return $this->hasMany(FinancialMovement::class);
+    }
 }

@@ -69,7 +69,7 @@ class NotifyAppointmentReminders extends Command
                     'business_id' => $appointment->business_id,
                     'business_name' => $appointment->business->name ?? '',
                     'reminder_type' => $threshold['label'],
-                ]);
+                ], $this->deliveryKey($appointment, $threshold['label']));
 
                 $totalDispatched++;
             }
@@ -86,5 +86,10 @@ class NotifyAppointmentReminders extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    private function deliveryKey(Appointment $appointment, string $reminderType): string
+    {
+        return "appointment:{$appointment->id}:{$reminderType}";
     }
 }

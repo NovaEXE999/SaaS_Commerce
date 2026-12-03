@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreServiceRequest;
+use App\Http\Requests\UpdateServiceRequest;
 use App\Models\Service;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,13 +32,9 @@ class ServiceController extends Controller
     /**
      * Store a newly created service in storage.
      */
-    public function store(Request $request)
+    public function store(StoreServiceRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-        ]);
+        $validated = $request->validated();
 
         // Automatically assign to the logged-in user's business
         $request->user()->business->services()->create($validated);
@@ -50,18 +48,9 @@ class ServiceController extends Controller
      * Past appointments keep their price snapshot, so price changes
      * only affect future bookings.
      */
-    public function update(Request $request, Service $service)
+    public function update(UpdateServiceRequest $request, Service $service)
     {
-        // Multi-tenant Security: ensure the service belongs to the user's business
-        if ($service->business_id !== $request->user()->business_id) {
-            abort(403, 'Unauthorized action.');
-        }
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-        ]);
+        $validated = $request->validated();
 
         $service->update($validated);
 
@@ -75,10 +64,7 @@ class ServiceController extends Controller
      */
     public function destroy(Request $request, Service $service)
     {
-        // Multi-tenant Security: ensure the service belongs to the user's business
-        if ($service->business_id !== $request->user()->business_id) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorize('delete', $service);
 
         $service->delete();
 

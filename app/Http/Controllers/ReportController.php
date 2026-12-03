@@ -97,10 +97,9 @@ class ReportController extends Controller
             'topServicios' => $this->report->topServices($business, $range),
             'ventas' => $ventas,
             'citas' => $citas,
-            // La plataforma aún no registra egresos ni inversiones: se declara
-            // en la interfaz para que la ausencia de datos no se lea como un
-            // balance en cero.
-            'categoriasPendientes' => ['Egresos', 'Inversiones', 'Devoluciones'],
+            // Estas categorías aún no tienen flujo de captura: se declaran
+            // para no interpretar su ausencia como un balance en cero.
+            'categoriasPendientes' => ['Inversiones'],
         ]);
     }
 

@@ -29,6 +29,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { create as createSale } from '@/routes/sales';
 import type { NavItem } from '@/types';
 
 const page = usePage();
@@ -40,7 +41,7 @@ const isAdmin = computed(() => user.value?.role === 'admin');
 const mainNavItems = computed<NavItem[]>(() => {
     const items: NavItem[] = [
         {
-            title: 'Dashboard Base',
+            title: 'Resumen',
             href: dashboard(),
             icon: LayoutGrid,
         },
@@ -49,8 +50,8 @@ const mainNavItems = computed<NavItem[]>(() => {
     if (businessType.value === 'tienda' || businessType.value === 'papeleria') {
         items.push(
             {
-                title: 'Ventas y Caja (POS)',
-                href: '/sales/create',
+                title: 'Cobro rápido',
+                href: createSale(),
                 icon: ShoppingCart,
             },
             {
@@ -71,6 +72,11 @@ const mainNavItems = computed<NavItem[]>(() => {
         );
     } else if (businessType.value === 'barberia') {
         items.push(
+            {
+                title: 'Cobro rápido',
+                href: createSale(),
+                icon: ShoppingCart,
+            },
             {
                 title: 'Agenda de Citas',
                 href: '/appointments',
@@ -96,8 +102,8 @@ const mainNavItems = computed<NavItem[]>(() => {
         // En caso de que no tenga tipo asignado aún, mostrar opciones generales
         items.push(
             {
-                title: 'Ventas y Caja',
-                href: '/sales/create',
+                title: 'Cobro rápido',
+                href: createSale(),
                 icon: ShoppingCart,
             },
             {
@@ -162,7 +168,7 @@ const footerNavItems: NavItem[] = [
     <Sidebar
         collapsible="icon"
         variant="inset"
-        class="bg-sidebar shadow-soft"
+        class="bg-sidebar"
     >
         <SidebarHeader>
             <SidebarMenu>

@@ -36,6 +36,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import InputError from '@/components/InputError.vue';
+import { Spinner } from '@/components/ui/spinner';
+import PageHeader from '@/components/PageHeader.vue';
 import { UserCheck, UserX, UserPlus, Users, Shield, Search } from '@lucide/vue';
 
 const props = defineProps<{
@@ -81,6 +84,10 @@ const form = useForm({
 });
 
 const submitCreate = () => {
+    if (form.processing) {
+        return;
+    }
+
     form.post('/employees', {
         onSuccess: () => {
             isCreateModalOpen.value = false;
@@ -89,14 +96,34 @@ const submitCreate = () => {
     });
 };
 
+const busyEmployeeId = ref<number | null>(null);
+
 const disableEmployee = (id: number) => {
+    if (busyEmployeeId.value !== null) {
+        return;
+    }
+
     if (confirm('¿Estás seguro de inhabilitar esta cuenta de empleado? El usuario perderá acceso de inmediato.')) {
-        router.delete(`/employees/${id}`);
+        busyEmployeeId.value = id;
+        router.delete(`/employees/${id}`, {
+            onFinish: () => {
+                busyEmployeeId.value = null;
+            },
+        });
     }
 };
 
 const restoreEmployee = (id: number) => {
-    router.put(`/employees/${id}/restore`);
+    if (busyEmployeeId.value !== null) {
+        return;
+    }
+
+    busyEmployeeId.value = id;
+    router.put(`/employees/${id}/restore`, {}, {
+        onFinish: () => {
+            busyEmployeeId.value = null;
+        },
+    });
 };
 
 const formatDate = (dateString: string) => {
@@ -110,20 +137,9 @@ const formatDate = (dateString: string) => {
     <Head title="Gestión de Personal" />
 
     <div class="flex h-full flex-1 flex-col gap-6 p-4 lg:p-8">
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight flex items-center gap-3">
-                    <Users class="h-8 w-8 text-primary" />
-                    Gestión de Personal y Cuentas
-                </h1>
-                <p class="text-muted-foreground mt-1">
-                    Administra los accesos de empleados a tu negocio, crea cuentas e inhabilita usuarios.
-                </p>
-            </div>
-
-            <!-- Buscador + Botón / Modal Crear Empleado -->
-            <div class="flex flex-wrap items-center gap-3">
+        <PageHeader title="Personal" description="Gestiona los accesos, roles y cuentas del equipo de tu negocio.">
+            <template #actions>
+                <div class="flex flex-wrap items-center gap-2">
                 <div class="relative">
                     <Search class="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
@@ -151,19 +167,19 @@ const formatDate = (dateString: string) => {
                         <div class="space-y-2">
                             <Label for="name">Nombre Completo</Label>
                             <Input id="name" v-model="form.name" required placeholder="Ej. Roberto Gómez" />
-                            <span v-if="form.errors.name" class="text-xs text-red-500">{{ form.errors.name }}</span>
+                            <InputError :message="form.errors.name" />
                         </div>
 
                         <div class="space-y-2">
                             <Label for="email">Correo Electrónico</Label>
                             <Input id="email" type="email" v-model="form.email" required placeholder="empleado@negocio.com" />
-                            <span v-if="form.errors.email" class="text-xs text-red-500">{{ form.errors.email }}</span>
+                            <InputError :message="form.errors.email" />
                         </div>
 
                         <div class="space-y-2">
                             <Label for="password">Contraseña Temporal</Label>
                             <Input id="password" type="password" v-model="form.password" required placeholder="Mínimo 8 caracteres" />
-                            <span v-if="form.errors.password" class="text-xs text-red-500">{{ form.errors.password }}</span>
+                            <InputError :message="form.errors.password" />
                         </div>
 
                         <div class="space-y-2">
@@ -177,18 +193,22 @@ const formatDate = (dateString: string) => {
                                     <SelectItem value="admin">Administrador (Acceso total)</SelectItem>
                                 </SelectContent>
                             </Select>
-                            <span v-if="form.errors.role" class="text-xs text-red-500">{{ form.errors.role }}</span>
+                            <InputError :message="form.errors.role" />
                         </div>
 
                         <DialogFooter class="pt-4">
                             <Button type="button" variant="outline" @click="isCreateModalOpen = false">Cancelar</Button>
-                            <Button type="submit" :disabled="form.processing">Registrar Cuenta</Button>
+                            <Button type="submit" :disabled="form.processing">
+                                <Spinner v-if="form.processing" class="h-4 w-4" />
+                                {{ form.processing ? 'Registrando…' : 'Registrar Cuenta' }}
+                            </Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
                 </Dialog>
-            </div>
-        </div>
+                </div>
+            </template>
+        </PageHeader>
 
         <!-- Tabla de Empleados -->
         <Card>
@@ -239,6 +259,7 @@ const formatDate = (dateString: string) => {
                                     variant="outline" 
                                     size="sm" 
                                     class="text-red-600 hover:bg-red-50 hover:text-red-700 border-red-200 dark:hover:bg-red-950"
+                                    :disabled="busyEmployeeId === emp.id"
                                     @click="disableEmployee(emp.id)"
                                 >
                                     <UserX class="h-3.5 w-3.5 mr-1" />
@@ -249,6 +270,7 @@ const formatDate = (dateString: string) => {
                                     variant="outline" 
                                     size="sm" 
                                     class="text-green-600 hover:bg-green-50 hover:text-green-700 border-green-200 dark:hover:bg-green-950"
+                                    :disabled="busyEmployeeId === emp.id"
                                     @click="restoreEmployee(emp.id)"
                                 >
                                     <UserCheck class="h-3.5 w-3.5 mr-1" />

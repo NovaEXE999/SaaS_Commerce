@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
-import { ref, onMounted, onUnmounted } from 'vue';
+import { Head, router } from '@inertiajs/vue3';
+import { useEcho } from '@laravel/echo-vue';
+import { ref } from 'vue';
 import { Card, CardContent } from '@/components/ui/card';
-import { Activity } from '@lucide/vue';
-import { router } from '@inertiajs/vue3';
+import { Circle } from '@lucide/vue';
 
 const props = defineProps<{
     businessId: number;
@@ -12,57 +12,54 @@ const props = defineProps<{
 
 const appointments = ref(props.initialAppointments);
 
-onMounted(() => {
-    // Escuchando los WebSockets a través de Laravel Echo y Reverb
-    const echo = (window as any).Echo;
-    if (echo) {
-        echo.channel(`business.${props.businessId}.turns`)
-            .listen('TurnUpdated', (e: any) => {
-                console.log('Evento Recibido:', e.message);
-                // Recargamos la data de Inertia de manera silenciosa
-                router.reload({ only: ['initialAppointments'], onSuccess: (page) => {
-                    appointments.value = page.props.initialAppointments as any[];
-                }});
-            });
-    } else {
-        console.warn('Laravel Echo no está configurado correctamente en window.');
-    }
-});
-
-onUnmounted(() => {
-    const echo = (window as any).Echo;
-    if (echo) {
-        echo.leaveChannel(`business.${props.businessId}.turns`);
-    }
-});
+/**
+ * El evento solo trae el id y el estado de la cita. La pantalla recarga la
+ * lista por Inertia para mantener los datos completos fuera del WebSocket.
+ */
+useEcho(
+    `business.${props.businessId}.turns`,
+    'TurnUpdated',
+    () => {
+        router.reload({
+            only: ['initialAppointments'],
+            onSuccess: (page) => {
+                appointments.value = page.props.initialAppointments as any[];
+            },
+        });
+    },
+    [props.businessId],
+);
 </script>
 
 <template>
     <Head title="Turnero en Vivo" />
-    
-    <div class="min-h-screen bg-black text-white p-8 flex flex-col items-center justify-center">
-        <h1 class="text-5xl font-bold mb-12 text-primary flex items-center gap-4">
-            <Activity class="w-12 h-12 animate-pulse text-blue-500" />
-            Turnos Actuales
-        </h1>
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-6xl">
-            <Card v-for="(app, index) in appointments" :key="app.id" 
-                  class="bg-zinc-900 border-zinc-800 text-white transform transition-all duration-500"
-                  :class="{'scale-105 border-blue-500 shadow-[0_0_30px_rgba(59,130,246,0.5)]': index === 0}"
+
+    <div class="flex min-h-screen flex-col bg-[#111113] px-8 py-10 text-white lg:px-16">
+        <header class="mx-auto flex w-full max-w-6xl items-center justify-between border-b border-white/10 pb-6">
+            <div>
+                <p class="text-sm font-medium tracking-wide text-white/55">EN ATENCIÓN</p>
+                <h1 class="mt-1 text-4xl font-semibold tracking-tight lg:text-5xl">Turnos actuales</h1>
+            </div>
+            <Circle class="size-3 fill-emerald-400 text-emerald-400" aria-label="Turnero conectado" />
+        </header>
+
+        <div class="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 content-center gap-5 py-10 md:grid-cols-2">
+            <Card v-for="(app, index) in appointments" :key="app.id"
+                  class="border-white/10 bg-white/5 text-white shadow-none"
+                  :class="{ 'border-white/35 bg-white/10': index === 0 }"
             >
-                <CardContent class="p-10 flex flex-col items-center justify-center space-y-4">
-                    <div class="text-2xl text-zinc-400">Barbero: {{ app.user.name }}</div>
-                    <div class="text-6xl font-black text-white text-center">{{ app.customer.name }}</div>
-                    <div class="text-3xl font-bold uppercase tracking-widest mt-4" 
-                         :class="app.status === 'adelantada' ? 'text-orange-500 animate-bounce' : 'text-green-500'">
+                <CardContent class="flex flex-col items-center justify-center gap-4 p-10 text-center lg:p-12">
+                    <div class="text-xl text-white/60">{{ app.user.name }}</div>
+                    <div class="text-5xl font-semibold tracking-tight lg:text-6xl">{{ app.customer.name }}</div>
+                    <div class="mt-2 text-sm font-semibold uppercase tracking-[0.16em] text-emerald-300">
                         {{ app.status }}
                     </div>
                 </CardContent>
             </Card>
-            
-            <div v-if="appointments.length === 0" class="col-span-full text-center text-4xl text-zinc-600 mt-20 font-bold">
-                No hay turnos en espera por el momento.
+
+            <div v-if="appointments.length === 0" class="col-span-full self-center py-20 text-center">
+                <p class="text-2xl font-medium text-white/70">No hay turnos en espera.</p>
+                <p class="mt-2 text-base text-white/45">La pantalla se actualizará automáticamente cuando llegue una cita.</p>
             </div>
         </div>
     </div>

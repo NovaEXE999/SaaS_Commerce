@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\Customer;
 use App\Models\Service;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Contracts\Broadcasting\Factory as BroadcastFactory;
 use Illuminate\Support\Facades\Event;
@@ -41,7 +42,7 @@ test('appointment creation stores appointment and dispatches webhook and event',
         'customer_id' => $customer->id,
         'user_id' => $user->id,
         'service_id' => $service->id,
-        'start_time' => now()->addHours(2)->toDateTimeString(),
+        'start_time' => CarbonImmutable::today()->addDay()->setTime(14, 0)->toDateTimeString(),
     ]);
 
     $response->assertRedirect();
@@ -149,7 +150,7 @@ test('appointment is still created when the websocket server is unavailable', fu
         'customer_id' => $customer->id,
         'user_id' => $user->id,
         'service_id' => $service->id,
-        'start_time' => now()->addHours(2)->toDateTimeString(),
+        'start_time' => CarbonImmutable::today()->addDay()->setTime(14, 0)->toDateTimeString(),
     ]);
 
     $response->assertRedirect();

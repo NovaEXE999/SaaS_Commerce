@@ -55,7 +55,7 @@ onUnmounted(() => {
         class="sticky top-0 z-50 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
         :class="
             isScrolled
-                ? 'glass-strong hairline-b shadow-soft'
+                ? 'border-b border-border/80 bg-background/95 backdrop-blur-sm'
                 : 'bg-transparent'
         "
     >
@@ -104,19 +104,19 @@ onUnmounted(() => {
 
                 <template v-if="user">
                     <Link :href="dashboard.url()" class="hidden sm:block">
-                        <Button size="sm" class="rounded-full px-5">
+                        <Button size="sm" class="rounded-lg px-5">
                             Ir al panel
                         </Button>
                     </Link>
                 </template>
                 <template v-else>
                     <Link :href="login.url()" class="hidden sm:block">
-                        <Button variant="ghost" size="sm" class="rounded-full">
+                        <Button variant="ghost" size="sm" class="rounded-lg">
                             Iniciar sesión
                         </Button>
                     </Link>
                     <Link :href="register.url()">
-                        <Button size="sm" class="rounded-full px-5">
+                        <Button size="sm" class="rounded-lg px-5">
                             Crear negocio
                         </Button>
                     </Link>
@@ -124,7 +124,7 @@ onUnmounted(() => {
 
                 <button
                     type="button"
-                    class="ml-1 inline-flex size-9 items-center justify-center rounded-full text-foreground transition-colors duration-300 hover:bg-foreground/5 md:hidden"
+                    class="ml-1 inline-flex size-9 items-center justify-center rounded-lg text-foreground transition-colors duration-300 hover:bg-foreground/5 md:hidden"
                     :aria-expanded="isMenuOpen"
                     aria-label="Abrir menú"
                     @click="isMenuOpen = !isMenuOpen"
@@ -142,7 +142,7 @@ onUnmounted(() => {
             leave-active-class="transition duration-200 ease-in"
             leave-to-class="opacity-0 -translate-y-2"
         >
-            <div v-if="isMenuOpen" class="glass-strong hairline-b md:hidden">
+            <div v-if="isMenuOpen" class="border-b border-border bg-background md:hidden">
                 <div class="flex flex-col gap-1 px-5 py-6">
                     <a
                         v-for="link in props.links"
@@ -157,7 +157,7 @@ onUnmounted(() => {
                     <div class="mt-4 flex flex-col gap-2">
                         <template v-if="user">
                             <Link :href="dashboard.url()" @click="closeMenu">
-                                <Button class="w-full rounded-full" size="lg">
+                                <Button class="w-full rounded-lg" size="lg">
                                     Ir al panel
                                 </Button>
                             </Link>
@@ -166,14 +166,14 @@ onUnmounted(() => {
                             <Link :href="login.url()" @click="closeMenu">
                                 <Button
                                     variant="outline"
-                                    class="w-full rounded-full"
+                                    class="w-full rounded-lg"
                                     size="lg"
                                 >
                                     Iniciar sesión
                                 </Button>
                             </Link>
                             <Link :href="register.url()" @click="closeMenu">
-                                <Button class="w-full rounded-full" size="lg">
+                                <Button class="w-full rounded-lg" size="lg">
                                     Crear negocio
                                 </Button>
                             </Link>

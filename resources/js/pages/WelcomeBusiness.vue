@@ -86,11 +86,6 @@ const { target: benefitsTarget, isVisible: benefitsVisible } = useReveal();
              ============================================================ -->
         <section class="relative overflow-hidden">
             <div
-                aria-hidden="true"
-                class="pointer-events-none absolute inset-0 -z-10 bg-aurora"
-            ></div>
-
-            <div
                 class="mx-auto flex w-full max-w-6xl flex-col items-center gap-8 px-5 py-24 text-center md:px-8 md:py-36"
             >
                 <p class="eyebrow text-[11px] tracking-[0.16em] text-primary">
@@ -112,7 +107,7 @@ const { target: benefitsTarget, isVisible: benefitsVisible } = useReveal();
                 <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
                     <a href="#catalogo">
                         <span
-                            class="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 text-[15px] font-medium text-primary-foreground shadow-soft transition-all duration-300 hover:bg-primary/90 hover:shadow-lift"
+                            class="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-[15px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                         >
                             <ShoppingBag class="size-4" />
                             Ver catálogo
@@ -120,7 +115,7 @@ const { target: benefitsTarget, isVisible: benefitsVisible } = useReveal();
                     </a>
                     <a
                         href="/register"
-                        class="inline-flex items-center gap-2 rounded-full border bg-card px-7 py-3 text-[15px] font-medium shadow-soft transition-all duration-300 hover:bg-accent"
+                        class="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-3 text-[15px] font-medium transition-colors hover:bg-accent"
                     >
                         También tengo un negocio
                     </a>
@@ -162,7 +157,7 @@ const { target: benefitsTarget, isVisible: benefitsVisible } = useReveal();
                             },
                         ]"
                         :key="index"
-                        class="flex flex-col items-start gap-3.5"
+                        class="flex flex-col items-start gap-3.5 rounded-2xl border border-border/80 bg-card/70 p-6"
                         :style="{ '--stagger-index': index }"
                     >
                         <div
@@ -211,7 +206,7 @@ const { target: benefitsTarget, isVisible: benefitsVisible } = useReveal();
                         v-model="search"
                         placeholder="Buscar producto…"
                         aria-label="Buscar producto"
-                        class="h-11 rounded-full pl-10"
+                        class="h-11 rounded-lg pl-10"
                     />
                 </div>
 
@@ -225,10 +220,10 @@ const { target: benefitsTarget, isVisible: benefitsVisible } = useReveal();
                     <article
                         v-for="product in visibleProducts"
                         :key="product.id"
-                        class="group flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-5 shadow-soft transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-lift"
+                        class="group flex flex-col gap-4 rounded-2xl border border-border/80 bg-card/80 p-5 shadow-soft transition-[border-color,background-color] duration-300 hover:border-primary/45 hover:bg-card"
                     >
                         <div
-                            class="flex aspect-4/3 items-center justify-center rounded-xl bg-muted/60"
+                            class="flex aspect-4/3 items-center justify-center rounded-xl border border-border/60 bg-muted/50"
                         >
                             <ShoppingBag
                                 class="size-7 text-muted-foreground transition-colors duration-500 group-hover:text-primary"

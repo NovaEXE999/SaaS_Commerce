@@ -1100,13 +1100,15 @@ test('the n8n job posts the event payload when a URL is configured', function ()
     );
 });
 
-test('the n8n job logs instead of throwing when the endpoint rejects the call', function () {
+test('the n8n job surfaces temporary failures so the queue can retry them', function () {
     config(['n8n.webhook_url' => 'https://n8n.example.com/webhook/hook']);
 
     Http::fake(['n8n.example.com/*' => Http::response('flow disabled', 503)]);
 
-    // Un 503 no debe romper la cola ni propagar la excepción.
-    SendN8nWebhook::dispatchSync('appointment_created', ['appointment_id' => 1]);
+    // Un 5xx es temporal: el job se relanza para que la cola reintente con
+    // la misma clave de idempotencia. No afecta al flujo que lo despachó.
+    expect(fn () => SendN8nWebhook::dispatchSync('appointment_created', ['appointment_id' => 1]))
+        ->toThrow(RuntimeException::class);
 
     Http::assertSentCount(1);
 });

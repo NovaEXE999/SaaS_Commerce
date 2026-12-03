@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\FinancialMovementController;
 use App\Http\Controllers\PointRedemptionController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PublicBookingController;
@@ -15,7 +17,9 @@ use App\Http\Middleware\RememberLastBusiness;
 
 // Página pública de presentación y agendamiento online
 Route::get('/', [PublicBookingController::class, 'index'])->name('home');
-Route::post('public-booking', [PublicBookingController::class, 'store'])->name('public-booking.store');
+Route::post('public-booking', [PublicBookingController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('public-booking.store');
 
 // Cupos libres del asistente de reserva. Responde JSON porque lo consulta
 // el selector de horarios mientras el cliente navega, sin recargar.
@@ -29,12 +33,24 @@ Route::middleware(['auth', 'verified', RememberLastBusiness::class])->group(func
     // Módulo Tienda/Inventario
     Route::resource('products', ProductController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('sales', SaleController::class)->only(['index', 'create', 'store']);
+    Route::post('sales/{sale}/refund', [SaleController::class, 'refund'])->name('sales.refund');
 
     // Módulo Clientes (Administradores y Empleados)
+    Route::get('customers/search', [CustomerController::class, 'search'])
+        ->middleware('throttle:60,1')
+        ->name('customers.search');
     Route::resource('customers', CustomerController::class)->only(['index', 'store', 'update', 'destroy']);
 
     // Módulo Fidelización: canje manual de puntos por descuento futuro
     Route::post('point-redemptions', [PointRedemptionController::class, 'store'])->name('point-redemptions.store');
+
+    // Libro mayor: los administradores registran y consultan los egresos.
+    Route::get('financial-movements', [FinancialMovementController::class, 'index'])->name('financial-movements.index');
+    Route::post('financial-movements', [FinancialMovementController::class, 'store'])->name('financial-movements.store');
+
+    Route::get('cash-registers', [CashRegisterController::class, 'index'])->name('cash-registers.index');
+    Route::post('cash-registers', [CashRegisterController::class, 'open'])->name('cash-registers.open');
+    Route::post('cash-registers/{cashRegister}/close', [CashRegisterController::class, 'close'])->name('cash-registers.close');
 
     // Módulo Barbería (Citas y Turnero)
     Route::resource('appointments', AppointmentController::class)->only(['index', 'store']);

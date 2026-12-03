@@ -82,9 +82,8 @@ const year = computed(() => new Date().getFullYear());
         </aside>
 
         <!-- Formulario -->
-        <main
-            class="flex flex-col items-center justify-center gap-8 bg-background px-6 py-12 md:px-10"
-        >
+        <main class="relative flex flex-col items-center justify-center gap-8 overflow-hidden bg-background px-6 py-12 md:px-10">
+            <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_45%_at_55%_0%,hsl(233_82%_70%/0.1),transparent_72%)]"></div>
             <div class="flex w-full max-w-sm flex-col gap-8">
                 <!-- Marca en móvil -->
                 <Link
@@ -98,7 +97,7 @@ const year = computed(() => new Date().getFullYear());
                     />
                 </Link>
 
-                <div class="flex flex-col gap-2 text-center">
+                <div class="relative flex flex-col gap-2 text-center">
                     <h1
                         v-if="title"
                         class="text-[26px] font-semibold tracking-tight"
@@ -113,13 +112,15 @@ const year = computed(() => new Date().getFullYear());
                     </p>
                 </div>
 
-                <slot />
+                <div class="relative rounded-2xl border border-border/80 bg-card/85 p-6 shadow-float sm:p-8">
+                    <slot />
+                </div>
             </div>
 
             <!-- Volver al inicio -->
             <Link
                 href="/"
-                class="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground transition-colors duration-300 hover:text-foreground"
+                class="relative inline-flex items-center gap-1.5 text-[13px] text-muted-foreground transition-colors duration-300 hover:text-foreground"
             >
                 <ArrowLeft class="size-3.5" />
                 Volver al inicio

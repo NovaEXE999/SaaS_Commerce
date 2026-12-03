@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import PageHeader from '@/components/PageHeader.vue';
 import {
     ShieldAlert,
     Calendar,
@@ -118,19 +119,9 @@ const formatDate = (dateString: string) => {
     <Head title="Bandeja de Auditoría" />
 
     <div class="flex h-full flex-1 flex-col gap-6 p-4 lg:p-8">
-        <!-- Encabezado -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-                <h1 class="text-3xl font-bold tracking-tight flex items-center gap-3">
-                    <ShieldAlert class="h-8 w-8 text-primary" />
-                    Bandeja de Auditoría
-                </h1>
-                <p class="text-muted-foreground mt-1">
-                    Supervisión global de movimientos sensibles, justificaciones obligatorias y comprobantes de pago.
-                </p>
-            </div>
-            
-            <div class="flex items-center gap-2 bg-muted p-1 rounded-lg">
+        <PageHeader title="Auditoría" description="Supervisa movimientos sensibles, justificaciones y comprobantes de pago.">
+            <template #actions>
+            <div class="flex max-w-full overflow-x-auto rounded-lg border bg-muted p-1">
                 <Button 
                     variant="ghost" 
                     size="sm" 
@@ -177,7 +168,8 @@ const formatDate = (dateString: string) => {
                     Historial ({{ props.auditTrail.data.length }})
                 </Button>
             </div>
-        </div>
+            </template>
+        </PageHeader>
 
         <!-- Tab 1: Citas Modificadas / Canceladas -->
         <Card v-if="activeTab === 'appointments'">

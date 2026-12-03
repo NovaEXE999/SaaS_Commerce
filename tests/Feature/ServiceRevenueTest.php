@@ -91,7 +91,7 @@ test('appointment booking rejects a service from another business', function () 
         'start_time' => now()->addHours(2)->toDateTimeString(),
     ]);
 
-    $response->assertNotFound();
+    $response->assertSessionHasErrors('service_id');
     $this->assertDatabaseCount('appointments', 0);
 });
 
@@ -185,7 +185,8 @@ test('a completed appointment cannot be cancelled after its sale is recorded', f
         'justification' => 'Cambio solicitado',
     ]);
 
-    $response->assertSessionHasErrors('status');
+    // Una cita cerrada no admite cambios sin un flujo explícito de reapertura.
+    $response->assertStatus(422);
     expect($appointment->fresh()->status)->toBe('completada');
     $this->assertDatabaseHas('sales', ['appointment_id' => $appointment->id, 'total_amount' => 25000]);
 });

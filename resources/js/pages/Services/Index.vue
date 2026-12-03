@@ -5,6 +5,10 @@ import { Plus, Pencil, Trash2, Scissors } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import InputError from '@/components/InputError.vue';
+import { Spinner } from '@/components/ui/spinner';
+import EmptyState from '@/components/EmptyState.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import {
     Card,
     CardContent,
@@ -75,6 +79,10 @@ const openEditModal = (service: Service) => {
 };
 
 const saveService = () => {
+    if (form.processing) {
+        return;
+    }
+
     if (isEditing.value && editingServiceId.value) {
         form.put(`/services/${editingServiceId.value}`, {
             onSuccess: () => {
@@ -111,15 +119,13 @@ defineOptions({
 
     <div class="flex h-full flex-1 flex-col gap-6 p-4 lg:p-8">
 
-        <div class="flex items-center justify-between space-y-2">
-            <div>
-                <h2 class="text-3xl font-bold tracking-tight">Servicios</h2>
-                <p class="text-muted-foreground">Define los servicios y sus precios. Al completar una cita se genera la venta automáticamente.</p>
-            </div>
-            <Button @click="openCreateModal">
+        <PageHeader title="Servicios" description="Define los servicios y precios que se cobrarán al completar una cita.">
+            <template #actions>
+                <Button @click="openCreateModal">
                 <Plus class="mr-2 h-4 w-4" /> Nuevo Servicio
-            </Button>
-        </div>
+                </Button>
+            </template>
+        </PageHeader>
 
         <Card>
             <CardContent class="p-0">
@@ -135,11 +141,16 @@ defineOptions({
                     </TableHeader>
                     <TableBody>
                         <TableRow v-if="services.data.length === 0">
-                            <TableCell colspan="5" class="h-24 text-center">
-                                <div class="flex flex-col items-center gap-2 py-4">
-                                    <Scissors class="h-8 w-8 text-muted-foreground" />
-                                    <span>No hay servicios registrados. Crea el primero para poder agendar citas con precio.</span>
-                                </div>
+                            <TableCell colspan="5" class="p-0">
+                                <EmptyState
+                                    :icon="Scissors"
+                                    title="Aún no has creado servicios"
+                                    description="Crea el primero para agendar citas con un precio definido y registrar el ingreso al completarlas."
+                                >
+                                    <template #action>
+                                        <Button size="sm" @click="openCreateModal">Crear servicio</Button>
+                                    </template>
+                                </EmptyState>
                             </TableCell>
                         </TableRow>
                         <TableRow v-for="service in services.data" :key="service.id">
@@ -186,21 +197,24 @@ defineOptions({
                 <div class="grid gap-2">
                     <Label for="name">Nombre</Label>
                     <Input id="name" v-model="form.name" required placeholder="Ej. Corte Clásico" />
-                    <span v-if="form.errors.name" class="text-sm text-red-500">{{ form.errors.name }}</span>
+                    <InputError :message="form.errors.name" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="description">Descripción</Label>
                     <Input id="description" v-model="form.description" placeholder="Ej. Corte con tijera o máquina + lavado" />
-                    <span v-if="form.errors.description" class="text-sm text-red-500">{{ form.errors.description }}</span>
+                    <InputError :message="form.errors.description" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="price">Precio ($)</Label>
                     <Input id="price" type="number" step="0.01" min="0" v-model="form.price" required />
-                    <span v-if="form.errors.price" class="text-sm text-red-500">{{ form.errors.price }}</span>
+                    <InputError :message="form.errors.price" />
                 </div>
                 <DialogFooter>
                     <Button type="button" variant="outline" @click="isModalOpen = false">Cancelar</Button>
-                    <Button type="submit" :disabled="form.processing">Guardar</Button>
+                    <Button type="submit" :disabled="form.processing">
+                        <Spinner v-if="form.processing" class="h-4 w-4" />
+                        {{ form.processing ? 'Guardando…' : 'Guardar' }}
+                    </Button>
                 </DialogFooter>
             </form>
         </DialogContent>

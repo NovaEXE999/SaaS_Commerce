@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Sale extends Model
 {
@@ -46,8 +47,18 @@ class Sale extends Model
         return $this->hasMany(SaleItem::class);
     }
 
+    public function serviceItems(): HasMany
+    {
+        return $this->hasMany(SaleServiceItem::class);
+    }
+
     public function redemptions(): HasMany
     {
         return $this->hasMany(PointRedemption::class);
+    }
+
+    public function financialMovements(): MorphMany
+    {
+        return $this->morphMany(FinancialMovement::class, 'reference');
     }
 }

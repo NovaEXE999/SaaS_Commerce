@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\BookAppointment;
 use App\Events\TurnUpdated;
+use App\Http\Requests\StorePublicBookingRequest;
 use App\Jobs\SendN8nWebhook;
 use App\Models\Appointment;
 use App\Models\Business;
@@ -172,16 +174,9 @@ class PublicBookingController extends Controller
     /**
      * Agendar cita desde la página pública para clientes sin necesidad de registro previo.
      */
-    public function store(Request $request, BookingAvailability $availability): RedirectResponse
+    public function store(StorePublicBookingRequest $request, BookingAvailability $availability, BookAppointment $bookAppointment): RedirectResponse
     {
-        $validated = $request->validate([
-            'business_id' => ['required', 'exists:businesses,id'],
-            'customer_name' => ['required', 'string', 'max:255'],
-            'customer_phone' => ['required', 'string', 'max:20'],
-            'user_id' => ['required', 'exists:users,id'],
-            'service_id' => ['nullable', 'exists:services,id'],
-            'start_time' => ['required', 'date', 'after:now'],
-        ]);
+        $validated = $request->validated();
 
         $business = Business::findOrFail($validated['business_id']);
 
@@ -199,7 +194,6 @@ class PublicBookingController extends Controller
         }
 
         $service = null;
-        $price = 0;
 
         if (! empty($validated['service_id'])) {
             $service = Service::where('business_id', $business->id)
@@ -211,46 +205,18 @@ class PublicBookingController extends Controller
                     ->withErrors(['service_id' => 'El servicio seleccionado no está disponible.']);
             }
 
-            $price = $service->price;
         }
 
-        // El selector de horarios del cliente es una ayuda, no una
-        // garantía: se revalida que el cupo siga libre en el servidor.
-        $requestedStart = CarbonImmutable::parse($validated['start_time']);
-        $slots = $availability->slotsFor($business, (int) $validated['user_id'], $requestedStart, $service);
-        $stillAvailable = collect($slots)->contains(
-            fn (array $slot) => CarbonImmutable::parse($slot['value'])->equalTo($requestedStart),
+        $appointment = $bookAppointment->execute(
+            $business,
+            (int) $validated['user_id'],
+            null,
+            $validated['customer_name'],
+            $validated['customer_phone'],
+            $service,
+            $validated['start_time'],
+            true,
         );
-
-        if (! $stillAvailable) {
-            return back()
-                ->withInput()
-                ->withErrors(['start_time' => 'Ese horario acaba de ocuparse. Elige otro disponible.']);
-        }
-
-        // 1. Obtener o crear el cliente automáticamente por su número de teléfono
-        $customer = Customer::firstOrCreate(
-            [
-                'business_id' => $business->id,
-                'phone' => $validated['customer_phone'],
-            ],
-            [
-                'name' => $validated['customer_name'],
-                'points' => 0,
-            ]
-        );
-
-        // 2. Crear la cita con el precio congelado del servicio elegido.
-        $appointment = Appointment::create([
-            'business_id' => $business->id,
-            'customer_id' => $customer->id,
-            'user_id' => $validated['user_id'],
-            'service_id' => $service?->id,
-            'price' => $price,
-            'start_time' => $requestedStart,
-            'status' => 'agendada',
-            'client_approved' => true,
-        ]);
 
         // 3. Emitir evento por WebSockets para pantalla física/TV (best-effort).
         try {
@@ -266,8 +232,8 @@ class PublicBookingController extends Controller
         // 4. Disparar Webhook hacia n8n para programar recordatorios de 1 día, 1 hora y 10 minutos
         SendN8nWebhook::dispatch('appointment_created', [
             'appointment_id' => $appointment->id,
-            'customer_name' => $customer->name,
-            'customer_phone' => $customer->phone,
+            'customer_name' => $appointment->customer->name,
+            'customer_phone' => $appointment->customer->phone,
             'start_time' => $appointment->start_time,
             'business_id' => $appointment->business_id,
         ]);

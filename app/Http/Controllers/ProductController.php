@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreProductRequest;
+use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
 use App\Support\AuditLogger;
 use Illuminate\Http\Request;
@@ -38,15 +40,9 @@ class ProductController extends Controller
     /**
      * Store a newly created product in storage.
      */
-    public function store(Request $request)
+    public function store(StoreProductRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'min_stock' => 'nullable|integer|min:0',
-        ]);
+        $validated = $request->validated();
 
         // Automatically assign to the logged-in user's business
         $request->user()->business->products()->create($validated);
@@ -57,20 +53,9 @@ class ProductController extends Controller
     /**
      * Update the specified product in storage.
      */
-    public function update(Request $request, Product $product)
+    public function update(UpdateProductRequest $request, Product $product)
     {
-        // Multi-tenant Security: ensure the product belongs to the user's business
-        if ($product->business_id !== $request->user()->business_id) {
-            abort(403, 'Unauthorized action.');
-        }
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'min_stock' => 'nullable|integer|min:0',
-        ]);
+        $validated = $request->validated();
 
         $product->update($validated);
 
@@ -82,10 +67,7 @@ class ProductController extends Controller
      */
     public function destroy(Request $request, Product $product)
     {
-        // Multi-tenant Security: ensure the product belongs to the user's business
-        if ($product->business_id !== $request->user()->business_id) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorize('delete', $product);
 
         $product->delete(); // This triggers a Soft Delete because of the trait in the Model
 

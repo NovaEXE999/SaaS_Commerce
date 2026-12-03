@@ -36,4 +36,9 @@ class Service extends Model
     {
         return $this->hasMany(Appointment::class);
     }
+
+    public function saleItems(): HasMany
+    {
+        return $this->hasMany(SaleServiceItem::class);
+    }
 }

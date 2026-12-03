@@ -71,7 +71,7 @@ const resolved = computed(() => {
             <Button :size="props.size" class="group rounded-full px-7">
                 {{ resolved.primary }}
                 <ArrowRight
-                    class="size-4 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-0.5"
+                    class="size-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5"
                 />
             </Button>
         </Link>

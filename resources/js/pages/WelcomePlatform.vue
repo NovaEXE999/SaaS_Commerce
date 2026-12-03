@@ -169,10 +169,6 @@ const formattedPoints = computed(() =>
             <!-- Auroras de fondo: la profundidad viene de luz, no de bordes -->
             <div
                 aria-hidden="true"
-                class="pointer-events-none absolute inset-0 -z-10 bg-aurora"
-            ></div>
-            <div
-                aria-hidden="true"
                 class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px hairline-b"
             ></div>
 
@@ -192,16 +188,9 @@ const formattedPoints = computed(() =>
                 >
                     <!-- Estado vivo -->
                     <div
-                        class="inline-flex items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-[13px] shadow-soft ring-1 ring-border"
+                        class="inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 text-[13px]"
                     >
-                        <span class="relative flex size-1.5">
-                            <span
-                                class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75"
-                            ></span>
-                            <span
-                                class="relative inline-flex size-1.5 rounded-full bg-success"
-                            ></span>
-                        </span>
+                        <span class="flex size-1.5 rounded-full bg-success"></span>
                         <span class="text-muted-foreground">
                             {{
                                 props.stats.businesses
@@ -318,7 +307,7 @@ const formattedPoints = computed(() =>
                     <article
                         v-for="(vertical, index) in verticals"
                         :key="vertical.name"
-                        class="group flex flex-col gap-5 rounded-2xl border border-border/70 bg-card p-7 shadow-soft transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-lift"
+                        class="group flex flex-col gap-5 rounded-xl border border-border bg-card p-7"
                         :style="{ '--stagger-index': index }"
                     >
                         <div
@@ -451,7 +440,7 @@ const formattedPoints = computed(() =>
                     <div
                         v-for="(item, index) in steps"
                         :key="item.step"
-                        class="flex flex-col gap-4 rounded-2xl border border-border/70 bg-card p-7 shadow-soft"
+                        class="flex flex-col gap-4 rounded-xl border border-border bg-card p-7"
                         :style="{ '--stagger-index': index }"
                     >
                         <span
@@ -479,17 +468,12 @@ const formattedPoints = computed(() =>
              ============================================================ -->
         <section class="relative overflow-hidden border-t border-border/60">
             <div
-                aria-hidden="true"
-                class="pointer-events-none absolute inset-0 -z-10 bg-aurora-strong"
-            ></div>
-
-            <div
                 class="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 px-5 py-28 text-center md:px-8 md:py-36"
             >
                 <img
                     src="/images/nova-logo.png"
                     alt="NovaSaaS"
-                    class="h-16 w-auto drop-shadow-lg dark:invert"
+                    class="h-16 w-auto dark:invert"
                 />
                 <h2
                     class="text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-[44px] lg:text-[56px]"

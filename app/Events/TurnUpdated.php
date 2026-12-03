@@ -2,47 +2,63 @@
 
 namespace App\Events;
 
-use Illuminate\Broadcasting\Channel;
+use App\Models\Appointment;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Avisa a la pantalla de turnos de un negocio que su agenda cambió.
+ *
+ * El canal es privado: solo los usuarios autenticados del mismo negocio
+ * pueden suscribirse (ver routes/channels.php). Además, el payload se
+ * limita al id y al estado de la cita para no transmitir datos personales
+ * del cliente (teléfono, identificación, precio, justificación) por el
+ * WebSocket. La pantalla recarga la información que necesita por Inertia.
+ */
 class TurnUpdated implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public $businessId;
-    public $appointment;
+    public int $businessId;
 
-    /**
-     * Crea un nuevo evento para avisar a los clientes en la barbería.
-     */
-    public function __construct($businessId, $appointment = null)
+    public ?int $appointmentId;
+
+    public ?string $status;
+
+    public function __construct(int $businessId, Appointment|int|null $appointment = null)
     {
         $this->businessId = $businessId;
-        $this->appointment = $appointment;
+        $this->appointmentId = $appointment instanceof Appointment
+            ? (int) $appointment->getKey()
+            : $appointment;
+        $this->status = $appointment instanceof Appointment
+            ? $appointment->status
+            : null;
     }
 
     /**
-     * Obtener el canal en el que se debe transmitir el evento.
+     * @return array<int, PrivateChannel>
      */
     public function broadcastOn(): array
     {
-        // Emitimos al canal público de esta barbería específica (multi-tenant)
         return [
-            new Channel('business.' . $this->businessId . '.turns'),
+            new PrivateChannel('business.'.$this->businessId.'.turns'),
         ];
     }
-    
+
     /**
-     * Datos específicos que viajarán por WebSocket
+     * Datos mínimos que viajan por WebSocket.
+     *
+     * @return array{appointment_id?: int, status?: string}
      */
     public function broadcastWith(): array
     {
-        return [
-            'appointment' => $this->appointment,
-            'message' => '¡Atención! Hay una actualización en los turnos.',
-        ];
+        return array_filter([
+            'appointment_id' => $this->appointmentId,
+            'status' => $this->status,
+        ], fn (mixed $value): bool => $value !== null);
     }
 }

@@ -2,12 +2,40 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreCustomerRequest;
+use App\Http\Requests\UpdateCustomerRequest;
 use App\Models\Customer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class CustomerController extends Controller
 {
+    /**
+     * Return a compact, tenant-scoped customer list for appointment lookup.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'query' => ['required', 'string', 'min:2', 'max:100'],
+        ]);
+
+        $term = trim($validated['query']);
+
+        $customers = Customer::query()
+            ->where('business_id', $request->user()->business_id)
+            ->where(function ($query) use ($term) {
+                $query->where('name', 'like', "%{$term}%")
+                    ->orWhere('identification', 'like', "%{$term}%");
+            })
+            ->select('id', 'name', 'identification')
+            ->orderBy('name')
+            ->limit(8)
+            ->get();
+
+        return response()->json(['customers' => $customers]);
+    }
+
     /**
      * Display a listing of the customers for the current business.
      * Available to both administrators and employees.
@@ -40,13 +68,9 @@ class CustomerController extends Controller
     /**
      * Store a newly created customer in storage.
      */
-    public function store(Request $request)
+    public function store(StoreCustomerRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'identification' => 'nullable|string|max:30',
-            'phone' => 'nullable|string|max:20',
-        ]);
+        $validated = $request->validated();
 
         // Automatically assign to the logged-in user's business
         $request->user()->business->customers()->create($validated);
@@ -57,18 +81,9 @@ class CustomerController extends Controller
     /**
      * Update the specified customer in storage.
      */
-    public function update(Request $request, Customer $customer)
+    public function update(UpdateCustomerRequest $request, Customer $customer)
     {
-        // Multi-tenant Security: ensure the customer belongs to the user's business
-        if ($customer->business_id !== $request->user()->business_id) {
-            abort(403, 'Unauthorized action.');
-        }
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'identification' => 'nullable|string|max:30',
-            'phone' => 'nullable|string|max:20',
-        ]);
+        $validated = $request->validated();
 
         $customer->update($validated);
 
@@ -83,10 +98,7 @@ class CustomerController extends Controller
      */
     public function destroy(Request $request, Customer $customer)
     {
-        // Multi-tenant Security: ensure the customer belongs to the user's business
-        if ($customer->business_id !== $request->user()->business_id) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorize('delete', $customer);
 
         if ($customer->appointments()->exists()) {
             return redirect()->back()->withErrors([

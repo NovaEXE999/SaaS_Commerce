@@ -5,6 +5,10 @@ import { Plus, Pencil, Trash2, UserRound, Search } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import InputError from '@/components/InputError.vue';
+import { Spinner } from '@/components/ui/spinner';
+import PageHeader from '@/components/PageHeader.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import {
     Card,
     CardContent,
@@ -105,6 +109,10 @@ const openEditModal = (customer: Customer) => {
 };
 
 const saveCustomer = () => {
+    if (form.processing) {
+        return;
+    }
+
     if (isEditing.value && editingCustomerId.value) {
         form.put(`/customers/${editingCustomerId.value}`, {
             onSuccess: () => {
@@ -145,12 +153,9 @@ defineOptions({
 
     <div class="flex h-full flex-1 flex-col gap-6 p-4 lg:p-8">
 
-        <div class="flex items-center justify-between space-y-2">
-            <div>
-                <h2 class="text-3xl font-bold tracking-tight">Clientes</h2>
-                <p class="text-muted-foreground">Registra y gestiona los clientes de tu negocio.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-3">
+        <PageHeader title="Clientes" description="Registra y consulta la relación con tus clientes.">
+            <template #actions>
+                <div class="flex flex-wrap items-center gap-2">
                 <div class="relative">
                     <Search class="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
@@ -162,8 +167,9 @@ defineOptions({
                 <Button @click="openCreateModal">
                     <Plus class="mr-2 h-4 w-4" /> Nuevo Cliente
                 </Button>
-            </div>
-        </div>
+                </div>
+            </template>
+        </PageHeader>
 
         <Card>
             <CardContent class="p-0">
@@ -180,11 +186,16 @@ defineOptions({
                     </TableHeader>
                     <TableBody>
                         <TableRow v-if="customers.data.length === 0">
-                            <TableCell colspan="6" class="h-24 text-center">
-                                <div class="flex flex-col items-center gap-2 py-4">
-                                    <UserRound class="h-8 w-8 text-muted-foreground" />
-                                    <span>No hay clientes registrados. Crea el primero para poder agendar citas.</span>
-                                </div>
+                            <TableCell colspan="6" class="p-0">
+                                <EmptyState
+                                    :icon="UserRound"
+                                    title="Aún no hay clientes"
+                                    description="Registra el primero para vender, agendar citas y comenzar a construir su historial."
+                                >
+                                    <template #action>
+                                        <Button size="sm" @click="openCreateModal">Crear cliente</Button>
+                                    </template>
+                                </EmptyState>
                             </TableCell>
                         </TableRow>
                         <TableRow v-for="customer in customers.data" :key="customer.id">
@@ -254,21 +265,24 @@ defineOptions({
                 <div class="grid gap-2">
                     <Label for="name">Nombre</Label>
                     <Input id="name" v-model="form.name" required placeholder="Ej. Juan Pérez" />
-                    <span v-if="form.errors.name" class="text-sm text-red-500">{{ form.errors.name }}</span>
+                    <InputError :message="form.errors.name" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="identification">N° de identificación (cédula, NIT…)</Label>
                     <Input id="identification" v-model="form.identification" placeholder="Ej. 1023456789" />
-                    <span v-if="form.errors.identification" class="text-sm text-red-500">{{ form.errors.identification }}</span>
+                    <InputError :message="form.errors.identification" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="phone">Teléfono (opcional)</Label>
                     <Input id="phone" v-model="form.phone" placeholder="Ej. 3001234567" />
-                    <span v-if="form.errors.phone" class="text-sm text-red-500">{{ form.errors.phone }}</span>
+                    <InputError :message="form.errors.phone" />
                 </div>
                 <DialogFooter>
                     <Button type="button" variant="outline" @click="isModalOpen = false">Cancelar</Button>
-                    <Button type="submit" :disabled="form.processing">Guardar</Button>
+                    <Button type="submit" :disabled="form.processing">
+                        <Spinner v-if="form.processing" class="h-4 w-4" />
+                        {{ form.processing ? 'Guardando…' : 'Guardar' }}
+                    </Button>
                 </DialogFooter>
             </form>
         </DialogContent>

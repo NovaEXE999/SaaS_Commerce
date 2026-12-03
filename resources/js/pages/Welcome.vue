@@ -10,7 +10,6 @@ import {
     Phone,
     Scissors,
     ShieldCheck,
-    Sparkles,
     User,
 } from '@lucide/vue';
 import MarketingFooter from '@/components/marketing/MarketingFooter.vue';
@@ -228,26 +227,14 @@ const stepsSummary = computed(() => [
              ============================================================ -->
         <section class="relative overflow-hidden">
             <div
-                aria-hidden="true"
-                class="pointer-events-none absolute inset-0 -z-10 bg-aurora"
-            ></div>
-
-            <div
                 class="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1fr_480px]"
             >
                 <!-- Columna narrativa -->
                 <div class="flex flex-col justify-center gap-7">
                     <div
-                        class="inline-flex w-fit items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-[13px] shadow-soft ring-1 ring-border"
+                        class="inline-flex w-fit items-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 text-[13px]"
                     >
-                        <span class="relative flex size-1.5">
-                            <span
-                                class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75"
-                            ></span>
-                            <span
-                                class="relative inline-flex size-1.5 rounded-full bg-success"
-                            ></span>
-                        </span>
+                        <span class="flex size-1.5 rounded-full bg-success"></span>
                         <span class="text-muted-foreground">
                             Agenda abierta
                             <template v-if="props.barbers.length">
@@ -310,7 +297,7 @@ const stepsSummary = computed(() => [
                     class="scroll-mt-24 lg:sticky lg:top-24 lg:self-start"
                 >
                     <div
-                        class="flex flex-col gap-6 rounded-3xl border border-border/70 bg-card p-6 shadow-float sm:p-8"
+                        class="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 sm:p-8"
                     >
                         <!-- Encabezado del asistente -->
                         <div class="flex flex-col gap-4">
@@ -351,7 +338,7 @@ const stepsSummary = computed(() => [
                         <!-- Confirmación -->
                         <div
                             v-if="bookingSuccess"
-                            class="flex items-start gap-3 rounded-2xl bg-success/10 p-4 ring-1 ring-success/25"
+                            class="flex items-start gap-3 rounded-lg border border-success/25 bg-success/10 p-4"
                         >
                             <CheckCircle
                                 class="mt-0.5 size-5 shrink-0 text-success"
@@ -375,10 +362,10 @@ const stepsSummary = computed(() => [
                                 <label
                                     v-for="service in props.services"
                                     :key="service.id"
-                                    class="group flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                                    class="group flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors duration-150"
                                     :class="
                                         form.service_id === String(service.id)
-                                            ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                            ? 'border-primary bg-primary/5'
                                             : 'border-border hover:border-border hover:bg-muted/40'
                                     "
                                 >
@@ -456,10 +443,10 @@ const stepsSummary = computed(() => [
                                 <label
                                     v-for="barber in props.barbers"
                                     :key="barber.id"
-                                    class="flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                                    class="flex cursor-pointer items-center gap-3 rounded-lg border p-4 transition-colors duration-150"
                                     :class="
                                         form.user_id === String(barber.id)
-                                            ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                            ? 'border-primary bg-primary/5'
                                             : 'border-border hover:bg-muted/40'
                                     "
                                 >
@@ -513,7 +500,7 @@ const stepsSummary = computed(() => [
                                             v-for="day in props.bookableDays"
                                             :key="day.value"
                                             type="button"
-                                            class="flex shrink-0 flex-col items-center gap-0.5 rounded-xl border px-3.5 py-2.5 text-[13px] font-medium capitalize transition-all duration-300"
+                                            class="flex shrink-0 flex-col items-center gap-0.5 rounded-lg border px-3.5 py-2.5 text-[13px] font-medium capitalize transition-colors duration-150"
                                             :class="
                                                 selectedDate === day.value
                                                     ? 'border-primary bg-primary text-primary-foreground'
@@ -546,7 +533,7 @@ const stepsSummary = computed(() => [
                                         <Skeleton
                                             v-for="index in 8"
                                             :key="index"
-                                            class="h-10 w-full rounded-xl"
+                                            class="h-10 w-full rounded-lg"
                                         />
                                     </div>
 
@@ -558,7 +545,7 @@ const stepsSummary = computed(() => [
                                             v-for="slot in availableSlots"
                                             :key="slot.value"
                                             type="button"
-                                            class="rounded-xl border px-2 py-2.5 text-[13px] font-medium tabular-nums transition-all duration-300"
+                                            class="rounded-lg border px-2 py-2.5 text-[13px] font-medium tabular-nums transition-colors duration-150"
                                             :class="
                                                 form.start_time === slot.value
                                                     ? 'border-primary bg-primary text-primary-foreground'
@@ -572,7 +559,7 @@ const stepsSummary = computed(() => [
 
                                     <div
                                         v-else
-                                        class="rounded-xl border border-dashed border-border py-8 text-center"
+                                        class="rounded-lg border border-dashed border-border py-8 text-center"
                                     >
                                         <Clock
                                             class="mx-auto size-6 text-muted-foreground"
@@ -646,7 +633,7 @@ const stepsSummary = computed(() => [
                                             required
                                             autocomplete="name"
                                             placeholder="¿Cómo te llamamos?"
-                                            class="h-11 rounded-xl pl-9"
+                                    class="h-11 rounded-lg pl-9"
                                         />
                                     </div>
                                 </div>
@@ -667,7 +654,7 @@ const stepsSummary = computed(() => [
                                             inputmode="tel"
                                             autocomplete="tel"
                                             placeholder="300 123 4567"
-                                            class="h-11 rounded-xl pl-9"
+                                    class="h-11 rounded-lg pl-9"
                                         />
                                     </div>
                                     <p
@@ -680,7 +667,7 @@ const stepsSummary = computed(() => [
 
                                 <!-- Resumen -->
                                 <dl
-                                    class="flex flex-col gap-2 rounded-2xl bg-muted/50 p-4"
+                                    class="flex flex-col gap-2 rounded-lg bg-muted/50 p-4"
                                 >
                                     <div
                                         v-for="item in stepsSummary"
@@ -709,7 +696,7 @@ const stepsSummary = computed(() => [
                                     v-if="step > 1"
                                     type="button"
                                     variant="ghost"
-                                    class="rounded-full"
+                                    class="rounded-lg"
                                     @click="back"
                                 >
                                     <ArrowLeft class="size-4" />
@@ -719,7 +706,7 @@ const stepsSummary = computed(() => [
                                 <Button
                                     v-if="step < 4"
                                     type="button"
-                                    class="flex-1 rounded-full"
+                                    class="flex-1 rounded-lg"
                                     :disabled="!canAdvance"
                                     @click="next"
                                 >
@@ -729,15 +716,11 @@ const stepsSummary = computed(() => [
                                 <Button
                                     v-else
                                     type="submit"
-                                    class="flex-1 rounded-full"
+                                    class="flex-1 rounded-lg"
                                     :disabled="
                                         form.processing || !canAdvance
                                     "
                                 >
-                                    <Sparkles
-                                        v-if="!form.processing"
-                                        class="size-4"
-                                    />
                                     {{
                                         form.processing
                                             ? 'Confirmando…'
@@ -783,7 +766,7 @@ const stepsSummary = computed(() => [
                     <article
                         v-for="(service, index) in props.services"
                         :key="service.id"
-                        class="flex flex-col gap-4 rounded-2xl border border-border/70 bg-card p-6 shadow-soft transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-lift"
+                        class="flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
                         :style="{ '--stagger-index': index % 3 }"
                     >
                         <div class="flex items-start justify-between gap-4">
@@ -819,7 +802,7 @@ const stepsSummary = computed(() => [
 
                 <div
                     v-else
-                    class="mt-16 rounded-2xl border border-dashed border-border py-16 text-center"
+                    class="mt-16 rounded-xl border border-dashed border-border py-16 text-center"
                 >
                     <Scissors
                         class="mx-auto size-8 text-muted-foreground"

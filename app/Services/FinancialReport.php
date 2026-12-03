@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\AuditLog;
 use App\Models\Business;
 use App\Models\Customer;
+use App\Models\FinancialMovement;
 use App\Models\PointRedemption;
 use App\Models\Sale;
 use Carbon\CarbonImmutable;
@@ -17,10 +18,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Agrega las cifras del negocio para el reporte y sus exportaciones.
  *
- * Alcance deliberado: solo se agrega lo que hoy existe en la base. No hay
- * egresos, inversiones ni devoluciones registrados, así que el flujo de caja
- * se presenta como "solo ingresos" en lugar de inventar ceros que el usuario
- * leería como si fueran datos reales.
+ * Los ingresos proceden de ventas y los egresos del libro mayor, incluidas
+ * las devoluciones. Las inversiones aún no tienen un flujo de captura.
  */
 class FinancialReport
 {
@@ -85,6 +84,11 @@ class FinancialReport
 
         $cantidadServicios = (clone $ventasQuery)->whereNotNull('appointment_id')->count();
 
+        $egresos = (float) FinancialMovement::where('business_id', $business->id)
+            ->where('direction', 'expense')
+            ->whereBetween('transacted_at', [$desde, $hasta])
+            ->sum('amount');
+
         // Descuentos entregados: cada punto canjeado vale $1.000.
         $canjes = PointRedemption::where('business_id', $business->id)
             ->whereBetween('created_at', [$desde, $hasta])
@@ -113,15 +117,15 @@ class FinancialReport
             ->whereBetween('created_at', [$desde, $hasta])
             ->count();
 
-        // El neto es ingreso bruto menos lo ya descontado por canjes: los
-        // canjes ya vienen restados del total de la venta, así que se suman
-        // solo para mostrar el coste de la fidelización.
-        $neto = round($ingresos, 2);
+        // Los canjes ya vienen descontados en la venta; el resultado resta
+        // únicamente los egresos que el negocio sí ha registrado.
+        $neto = round($ingresos - $egresos, 2);
 
         return [
             'ingresos' => $ingresos,
             'ingresosProductos' => $ingresosProductos,
             'ingresosServicios' => $ingresosServicios,
+            'egresos' => $egresos,
             'cantidadVentas' => $numeroVentas,
             'cantidadServicios' => $cantidadServicios,
             'ticketPromedio' => $ticketPromedio,
@@ -141,7 +145,7 @@ class FinancialReport
      * Serie diaria para la gráfica del reporte.
      *
      * @param  array{0: CarbonImmutable, 1: CarbonImmutable}  $range
-     * @return list<array{fecha: string, etiqueta: string, ingresos: float, ventas: int}>
+     * @return list<array{fecha: string, etiqueta: string, ingresos: float, egresos: float, neto: float, ventas: int}>
      */
     public function dailySeries(Business $business, array $range): array
     {
@@ -162,6 +166,13 @@ class FinancialReport
                 'ventas' => $group->count(),
             ]);
 
+        $egresosPorDia = FinancialMovement::where('business_id', $business->id)
+            ->where('direction', 'expense')
+            ->whereBetween('transacted_at', [$desde, $hasta])
+            ->get(['amount', 'transacted_at'])
+            ->groupBy(fn (FinancialMovement $movement) => $movement->transacted_at->setTimezone($desde->getTimezone())->toDateString())
+            ->map(fn ($group) => (float) $group->sum('amount'));
+
         $serie = [];
         $cursor = $desde->copy();
         $limite = $hasta->copy();
@@ -169,11 +180,15 @@ class FinancialReport
         while ($cursor->lessThan($limite)) {
             $clave = $cursor->toDateString();
             $fila = $ventasPorDia->get($clave);
+            $egresos = (float) ($egresosPorDia->get($clave) ?? 0);
+            $ingresos = (float) ($fila['ingresos'] ?? 0);
 
             $serie[] = [
                 'fecha' => $clave,
                 'etiqueta' => $cursor->translatedFormat('d/m'),
-                'ingresos' => (float) ($fila['ingresos'] ?? 0),
+                'ingresos' => $ingresos,
+                'egresos' => $egresos,
+                'neto' => $ingresos - $egresos,
                 'ventas' => (int) ($fila['ventas'] ?? 0),
             ];
 

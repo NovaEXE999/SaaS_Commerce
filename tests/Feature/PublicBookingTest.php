@@ -141,7 +141,7 @@ test('public client can book an appointment online without account and trigger n
     $this->assertDatabaseHas('customers', [
         'business_id' => $business->id,
         'name' => 'David Ramírez',
-        'phone' => '3007654321',
+        'phone' => '+573007654321',
     ]);
 
     // Cita debe haberse registrado
